@@ -92,7 +92,7 @@ def lit(t):
 tombe={}
 for t,h in zip(nuit,N):
     if h: tombe[t]=np.nan_to_num(h['precipitation'])*sf(lap(h['temperature_2m'],ICON))
-rows=[]; times=[]; cum=0*z
+rows=[]; times=[]; cum=0*z; avenir=[]
 ramp=lambda x,a,b: np.clip((x-a)/(b-a),0,1)
 for t,i,a in zip(want,I,A):
     if i is None and a is None: continue
@@ -108,6 +108,7 @@ for t,i,a in zip(want,I,A):
     L=lit(t); sn=Pm*sf(T)
     for q in [q for q in tombe if q<t]: cum=cum+tombe.pop(q)
     if t>hist0: cum=cum+sn
+    avenir.append(int(round(float(cum[:n0].max()))))
     fresh=fr[24]*1.0+(fr[72]-fr[24])*.6+cum
     sky=(20+25*B+55*S*(.35+.65*L))*(1-.8*F)-25*ramp(Pm,.1,2)
     snow=50+np.minimum(35,3*fresh)+10*ramp(-T,0,4)-20*ramp(T,1,6)-15*((tmx>1.5)&(T<0))*(1-ramp(fresh,2,10))-15*ramp(rain,.5,5)-12*ramp(-z,-1900,-1400)+nord
@@ -120,6 +121,7 @@ f72=np.concatenate([fr[72][:nr*3].reshape(nr,3).mean(1),fr[72][nr*3:n0]]); f24=n
 al=np.concatenate([pist,sm],2)[:,[0,1,2,3,4,5,6,7,8,10]]  # 9 : pluie, en dixièmes de mm par heure
 out=dict(maj=now.isoformat(timespec='seconds'),icon=li['reference_time'],arome=lar['reference_time'],
  t=[t.isoformat() for t in times],v=np.rint(al).astype(int).tolist(),f72=np.rint(f72).astype(int).tolist(),f24=np.rint(f24).astype(int).tolist(),
+ av=avenir,  # neige attendue d'ici chaque heure, au point le mieux servi (cm)
  gx=GX,gy=GY,g=np.rint(np.stack([gr[:,3],gr[:,4],gr[:,9]],1)).astype(int).tolist())
 try:
     from match import etat

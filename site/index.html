@@ -8,29 +8,29 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PreviSki"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#071a3d);--ink:light-dark(#0a1f44,#eef4ff);--mut:light-dark(#4c5d7d,#a9bbdc);--line:light-dark(#d5dff0,#22406f);--edge:light-dark(#7587a8,#7c93bd);--soft:light-dark(#eaf1fc,#0f2a58);--top:light-dark(#0b4fc4,#0a3a94);--sun:#ffd21f;--bar:light-dark(#0b4fc4,#6fa8ff);--nav:calc(3.75rem + env(safe-area-inset-bottom));--g:max(16px,4vw)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a3d);--ink:light-dark(#0a1f44,#eef4ff);--mut:light-dark(#4c5d7d,#a9bbdc);--line:light-dark(#d5dff0,#22406f);--edge:light-dark(#7587a8,#7c93bd);--soft:light-dark(#eaf1fc,#0f2a58);--top:light-dark(#0b4fc4,#0a3a94);--sun:#ffd21f;--bar:light-dark(#0b4fc4,#6fa8ff);--nav:calc(min(3.75rem,72px) + env(safe-area-inset-bottom));--g:max(16px,4vw)}
 *{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
-h1{font-size:clamp(2.1rem,8vw,3.2rem)}h2{font-size:1.75rem}p{margin:0}[hidden]{display:none!important}
+h1{font-size:min(clamp(2.1rem,8vw,3.2rem),12.5vw)}h2{font-size:1.75rem}p{margin:0}[hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);padding:0 12px;touch-action:manipulation}
 button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--sun)}
 a{color:light-dark(#0b4fc4,#9cc3ff)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.saut{position:fixed;left:8px;top:-80px;z-index:20;background:var(--sun);color:#0a1f44;padding:10px 14px}.saut:focus{top:8px}
+.saut{position:fixed;left:8px;top:8px;transform:translateY(-300%);z-index:20;background:var(--sun);color:#0a1f44;padding:10px 14px}.saut:focus{transform:none}
 .large{max-width:1320px;margin:auto}
 header{background:var(--top);color:#fff;padding:calc(14px + env(safe-area-inset-top)) var(--g) 12px}
-.tete{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.9rem;color:#d6e4ff}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;font-size:.9rem;color:#d6e4ff}h1,h2,strong,em,summary,.seg button{overflow-wrap:anywhere}
 .tete button{background:#ffffff24;border:0;color:#fff;font-size:.9rem}
 header p{max-width:62ch;margin-top:8px}#mer{font-weight:600;color:var(--sun)}#ava{font-size:.9rem}#ava a{color:#fff}
 #barre{position:sticky;top:0;z-index:6;background:var(--top);color:#fff;padding:8px var(--g) 10px}
-#jours{display:flex;gap:6px;margin-bottom:6px}#jours button{flex:1;border:0;background:#ffffff24;color:#fff;font-weight:600}
-#hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+#jours{display:flex;gap:6px;margin-bottom:6px}#jours button{flex:1;padding:4px;line-height:1.15;border:0;background:#ffffff24;color:#fff;font-weight:600}
+#hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(2rem,1fr));gap:4px}
 #hours button{height:52px;padding:0;border:0;background:#ffffff24;color:#fff;font-weight:600;position:relative;overflow:hidden;min-width:0}
-#hours i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--s)*.13px);background:var(--sun)}#hours span{position:relative;top:-5px}
+#hours i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--s)*.13px);background:var(--sun)}#hours span{position:relative;top:-5px;white-space:nowrap;font-size:.92rem}
 #barre [aria-pressed=true]{background:#fff;color:#0a1f44}#barre button:focus-visible{outline-color:#fff}
 #old,#inst{background:var(--sun);color:#0a1f44;padding:10px var(--g);font-weight:600}
-#inst{display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:500}#inst button{background:#0a1f44;color:#fff;border:0;flex:none}
+#inst{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:500}#instt{flex:1 1 14rem}#inst button{background:#0a1f44;color:#fff;border:0;flex:none}
 section{padding:18px var(--g) 28px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.seg button{flex:1 1 auto;padding:0 8px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:6px}.fil input{grid-column:1/-1}
@@ -42,8 +42,9 @@ ol{list-style:none;margin:8px 0 0;padding:0}li{border-bottom:1px solid var(--lin
 .meter{grid-column:2;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--bar)}
 .det{padding:4px 0 18px}.det dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:8px;margin:0 0 12px}.det dt{font-size:.9rem;color:var(--mut)}.det dd{margin:0;font-weight:600}.det p{margin:0 0 10px}
 .notes{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:12px;font-size:.95rem}
-.hh{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;text-align:center;font-size:.82rem}.hh button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100px;padding:0;border:0;background:none;min-width:0;text-align:center}.hh i{display:block;background:var(--bar);border-radius:3px 3px 0 0}.hh [aria-pressed=true]{font-weight:700}.hh [aria-pressed=true] i{background:var(--sun);outline:1px solid var(--ink)}
+.hh{display:grid;grid-template-columns:repeat(auto-fit,minmax(2rem,1fr));gap:3px;white-space:nowrap;text-align:center;font-size:.82rem}.hh button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100px;padding:0;border:0;background:none;min-width:0;text-align:center}.hh i{display:block;background:var(--bar);border-radius:3px 3px 0 0}.hh [aria-pressed=true]{font-weight:700}.hh [aria-pressed=true] i{background:var(--sun);outline:1px solid var(--ink)}
 .det a{display:inline-block;padding:12px 0;font-weight:600}
+#ava a,.lg a,.src a,#infos a{padding:12px 0}#fd{border:1px solid var(--edge);border-radius:8px;padding:0 12px;margin-bottom:14px}
 #more{width:100%;margin-top:14px}
 .pl{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(50px,24%);gap:12px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
 .pl em{font-style:normal;color:var(--mut);font-size:.9rem;display:block}.pl .m{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.pl .m i{display:block;height:100%;background:var(--sun)}
@@ -55,17 +56,17 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 #plat>*{position:absolute;inset:0;width:100%;height:100%}#d3{position:absolute;inset:0;background:#bcd5f5}.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 #map text{font:600 32px Barlow,sans-serif;fill:#0a1f44;stroke:#fff;stroke-width:7;paint-order:stroke;stroke-linejoin:round}#map .v{font-size:26px;fill:#fff;stroke:#0a1f44}#map g[data-i]{cursor:pointer}#map text.v,#map polyline{pointer-events:none}
 .outils{position:absolute;z-index:3;display:flex;gap:6px;flex-wrap:wrap}.outils button{background:#fff;color:#0a1f44;border-color:#0a1f44;font-weight:600}.outils [aria-pressed=true]{background:#0a1f44;color:#fff}
-#vue{left:8px;top:8px;right:60px}#gest{right:8px;top:8px;flex-direction:column}#gest button{padding:0;font-size:1.2rem}
+#vue{left:8px;top:8px;right:60px}#gest{right:8px;top:8px;flex-direction:column}#gest button{padding:0;font-size:20px;width:44px;height:44px;min-height:0}
 #mini{position:absolute;z-index:4;left:8px;right:8px;bottom:8px;max-width:460px;margin:auto;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0005;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
 #mini em{font-style:normal;color:var(--mut);font-size:.92rem;display:block}#mini .voir{grid-column:1/-1;background:var(--ink);color:var(--bg);font-weight:600}
 #key{padding:8px 16px;font-size:.9rem;color:var(--mut)}
 nav{position:fixed;z-index:10;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--edge)}
-nav button{border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.82rem;padding:0;color:var(--mut)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav [aria-current]{color:var(--bar);font-weight:700;box-shadow:inset 0 3px var(--bar)}
+nav button{border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:min(.82rem,4vw,16px);padding:0;color:var(--mut)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav [aria-current]{color:var(--bar);font-weight:700;box-shadow:inset 0 3px var(--bar)}
 @media(max-width:899px){body{padding-bottom:var(--nav)}
 body:not([data-v=liste]) .rep,body:not([data-v=liste]) #inst{display:none!important}body:not([data-v=liste]) header{padding-bottom:0}
 body:not([data-v=liste]) #liste,body:not([data-v=liste]) #prog,body:not([data-v=carte]) #carte,body:not([data-v=direct]) #direct,body:not([data-v=infos]) #infos{display:none}
 body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=direct] header,body[data-v=infos] header{padding-bottom:12px}
-#map{height:max(300px,calc(100dvh - var(--nav) - 14.2rem - env(safe-area-inset-top)))}}
+#map{height:max(320px,calc(100dvh - var(--nav) - 14.2rem - env(safe-area-inset-top)))}}
 @media(max-width:899px) and (orientation:landscape){#barre{position:static}#map{height:calc(100dvh - var(--nav))}}
 @media(min-width:900px){nav{display:none}main{max-width:1320px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#carte{grid-column:1;grid-row:1/3;align-self:stretch;padding:18px 0 0}.colle{position:sticky;top:84px}#map{height:calc(100dvh - 210px);min-height:420px;border-radius:12px}#liste{grid-column:2;grid-row:1}#prog{grid-column:2;grid-row:2}#direct{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:40px}#infos{grid-column:1/-1}#hours button{height:48px}#barre .large{display:grid;grid-template-columns:minmax(260px,1fr) 3fr;gap:16px}#jours{margin:0}#jours button{height:48px}}
 </style></head><body data-v="liste">
@@ -73,8 +74,8 @@ body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=di
 <header><div class="large"><div class="tete"><span id="maj">PreviSki 3 Vallées</span><button id="act">Actualiser</button></div>
 <div class="rep"><h1 id="ti">Où skier dans les 3 Vallées</h1><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><p id="ava" hidden></p></div></div></header>
 <div id="old" role="status" hidden></div>
-<div id="inst" hidden><span id="instt"></span><button id="insto">Installer</button><button id="instn">Plus tard</button></div>
 <div id="barre"><div class="large"><div id="jours" role="group" aria-label="Jour"></div><div id="hours" role="group" aria-label="Heure"></div></div></div>
+<div id="inst" hidden><span id="instt"></span><button id="insto">Installer</button><button id="instn">Plus tard</button></div>
 <p class="vh" role="status" id="dit"></p>
 <main>
 <section id="carte" aria-label="Carte"><div class="colle"><div id="map"><div id="plat" hidden><img src="relief.jpg" alt="" loading="lazy"><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="group" aria-label="Carte des pistes et des sommets"></svg></div><div id="d3" hidden></div>
@@ -82,19 +83,19 @@ body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=di
 <div class="outils" id="gest"><button data-b="+" aria-label="Zoomer">+</button><button data-b="-" aria-label="Dézoomer">−</button><button data-b="g" aria-label="Tourner à gauche">↺</button><button data-b="d" aria-label="Tourner à droite">↻</button><button data-b="i" aria-label="Changer l'inclinaison">⤢</button><button data-b="0" aria-label="Vue de départ">⌂</button></div>
 <div id="mini" role="status" hidden></div></div><p id="key"></p></div></section>
 <section id="liste"><div class="seg" id="kind" role="group" aria-label="Type"></div><div class="seg" id="mode" role="group" aria-label="Priorité"></div>
-<div class="fil"><select id="sec" aria-label="Vallée"></select><select id="col" aria-label="Couleur de piste"><option value="">Toutes couleurs</option><option value="vb">Vertes et bleues</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher une piste ou un sommet"></div>
-<label class="ck" id="okl" hidden><input id="ok" type="checkbox" checked> Masquer ce qui est fermé</label>
+<details id="fd"><summary id="fr">Filtrer ou chercher</summary><div class="fil"><select id="sec" aria-label="Vallée"></select><select id="col" aria-label="Couleur de piste"><option value="">Toutes couleurs</option><option value="vb">Vertes et bleues</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher une piste ou un sommet"></div>
+<label class="ck" id="okl" hidden><input id="ok" type="checkbox" checked> Masquer ce qui est fermé</label></details>
 <h2 id="lt" tabindex="-1">Le classement</h2><p class="src" id="ls0"></p><ol id="ls"></ol><button id="more" hidden>Voir plus</button></section>
 <section id="prog"><h2 id="pt">Heure par heure</h2><p id="ph"></p><div id="pl"></div></section>
 <section id="direct"><div id="cam"><h2>Vu sur les webcams</h2><div class="lg" id="cams"><p>Aucune webcam lue pour l'instant.</p></div><p class="src" id="camp"></p></div>
 <div id="mes"><h2>Mesuré sur place</h2><div class="lg" id="mesl"><p>Aucune mesure reçue pour l'instant.</p></div><p class="src">Température, humidité et neige des stations : Météo-France. Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct, sur Holfuy : <a href="https://holfuy.com/fr/weather/907">Mont Vallon</a>, <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a>, <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>.</p></div></section>
 <section id="infos"><h2>Avant de partir</h2>
 <p><span id="om">L'ouverture des pistes n'a pas pu être lue cette fois.</span> Une piste peut fermer entre-temps : vérifie sur <a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening">l'état officiel des pistes et remontées</a>. Le classement ne tient pas compte du risque d'avalanche.</p>
-<p><strong>La note sur 100</strong> mélange le ciel (soleil, nuage sur place, ombre), la neige (fraîche, température, regel, exposition nord ou sud) et le vent. Équilibre : 45, 35 et 20 %. Soleil : 70, 15 et 15 %. Neige : 25, 60 et 15 %, et les pistes presque plates y perdent 8 points. Au-delà de 50 km/h de rafales, la note est plafonnée. Très bon à partir de 80, bon à partir de 65, moyen à partir de 50.</p>
+<p><strong>La note sur 100</strong> mélange le ciel (soleil, nuage sur place, ombre), la neige (fraîche, température, regel, exposition nord ou sud) et le vent. Équilibre : 45, 35 et 20 %. Soleil : 70, 15 et 15 %. Neige : 25, 60 et 15 %, et les pistes peu pentues ou très courtes y perdent jusqu'à 15 points. Au-delà de 50 km/h de rafales, la note est plafonnée : 60 au plus à 60 km/h, 20 au plus à 80 km/h. Très bon à partir de 80, bon à partir de 65, moyen à partir de 50.</p>
 <p><strong>Les nuages et le vent sont calculés en 3D.</strong> La prévision donne une valeur tous les 2,5 km et par tranche d'altitude, puis les webcams et les stations la corrigent pour les heures qui suivent. Un sommet sans webcam reçoit une estimation, pas une observation : loin d'une webcam, elle peut se tromper.</p>
 <p>Demain, ce sont seulement des prévisions : un nuage peut arriver une heure plus tôt ou plus tard. La neige fraîche est calculée et peut différer du relevé de la station.</p>
 <p id="insth"></p>
 <p>Météo : MétéoSuisse ICON-CH1 et Météo-France AROME, via Open-Meteo. Pistes : © contributeurs OpenStreetMap, via Overture Maps. Relief : Terrain Tiles (AWS). Carte 3D : three.js (licence MIT).</p></section>
 </main>
 <nav aria-label="Rubriques"><button data-v="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Classement</button><button data-v="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-13 4 7 2-3 7 9z"/></svg>Carte</button><button data-v="direct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg>Direct</button><button data-v="infos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Infos</button></nav>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=__V__"></script></body></html>

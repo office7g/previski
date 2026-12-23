@@ -88,7 +88,9 @@ def passe(OUT,now=None):
             S=np.clip(np.minimum(S+k*(KS@(os_-vs@S)),1.1-F),0,1); r['F']=np.rint(moy(F)*100).astype(int).tolist(); r['S']=np.rint(moy(S)*100).astype(int).tolist()
             # au-dessus de la mer de nuages : air clair ici, lumière qui passe, nuage dense plus bas
             bas=np.max([C.lit(N,P-[0,0,q]) for q in(200,350,500,700)],0); r['M']=[int(i) for i in np.where(moy(((F<.35)&(c1>.55)&(bas>.55)).astype(float))>.6)[0]]
-            if lim and lim['mer']: r['M']=sorted(set(r['M'])|{int(i) for i in np.where((moy(P[:,2])>=lim['alt']-20)&(moy(F)<.35))[0]})
+            if lim:  # les webcams donnent la limite : rien n'est « au-dessus » plus bas qu'elle
+                haut=moy(P[:,2])>=lim['alt']-20; r['M']=[i for i in r['M'] if haut[i]]
+                if lim['mer']: r['M']=sorted(set(r['M'])|{int(i) for i in np.where(haut&(moy(F)<.35))[0]})
             print(t[:16],'poids',round(k,2),'toutes les webcams dégagées à partir de',lim)
         # les modèles lissent les crêtes et y sous-estiment le vent : on prend au moins celui de l'air libre à cette altitude
         # (23/12/2026 : 5 stations sur 6 à moins de 10 km/h de ce vent)
