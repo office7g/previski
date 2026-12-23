@@ -38,7 +38,7 @@ def mesure(x):
         km=lambda *k: next((round(d[q]*3.6) for q in k if d.get(q) is not None),None); f=lambda k,g: None if d.get(k) is None else round(d[k]*g)
         return {**x,'n':nom(x['n']),'t':t.isoformat(),'T':round(d['t']-273.15,1),'hum':d.get('u'),'moy':km('ff'),'raf':km('fxi10','raf10','fxi'),'neige':f('sss',100)}
 def nom(n):
-    n=n.replace('_',' ').title(); return n.replace('-Nivose','').replace(' Nivose','').replace(' Sapc','').replace('Bellecote','Bellecôte')
+    n=n.replace('_',' ').title(); return n.replace('-Nivose','').replace(' Nivose','').replace(' Sapc','').replace('Bellecote','Bellecôte').replace(' De ',' de ').replace('St-','Saint-')
 def diagnostic():  # rien de secret : type, expiration et noms des API abonnées
     if CLE.count('.')!=2: return 'pas une clé API du portail'
     try: p=json.loads(base64.urlsafe_b64decode(CLE.split('.')[1]+'==='))
@@ -47,5 +47,5 @@ def diagnostic():  # rien de secret : type, expiration et noms des API abonnées
 def toutes():
     if not CLE: print('stations Météo-France : pas de clé'); return []
     L=liste(); print('stations Météo-France du secteur :',[(x['n'],x['alt']) for x in L])
-    with ThreadPoolExecutor(5) as ex: return [m for m in ex.map(mesure,L) if m]
+    with ThreadPoolExecutor(3) as ex: return [m for m in ex.map(mesure,L) if m]
 if __name__=='__main__': print(json.dumps(toutes(),ensure_ascii=False,indent=1))
