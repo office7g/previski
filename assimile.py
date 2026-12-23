@@ -16,14 +16,16 @@ def observations(cams,mf=()):
         def o(dz,n,e): O.append((c['lon'],c['lat'],z+dz,n,e,c['n']))
         if b and v<45: o(0,1-v/200,.1); o(60,.75,.5); o(-120,.85,.4)               # dans le nuage
         elif b: o(0,.4*(1-v/100),.12); o(300,.7,.35)                             # sous le plafond
-        elif v<60: o(0,.5,.12); o(130,.25,.35); o(260,.1,.35)                    # bord de nuage, on devine le ciel
+        elif v<60: o(0,1-v/100,.1); o(130,.25,.35); o(260,.1,.35)                    # bord de nuage, on devine le ciel
         else:                                                                    # au-dessus, ou ciel dégagé
             n,f={'bleu':(0,.1),'eclaircies':(.25,.35),'voile':(.3,.4)}[c['ciel']]
             if c['mer'] or c.get('sol') or z>2600: n,f=0,.1                       # voile de cirrus, bien plus haut que le volume
             o(0,0,.08)
             for dz in (150,320,520): o(dz,n,f+dz/3000)
     for x in mf:  # l'humidité dit si la station est dans le nuage
-        if x.get('hum') is not None: O.append((x['lon'],x['lat'],x['alt'],float(np.clip((x['hum']-86)/11,0,1))*.9,.2,x['n']))
+        if x.get('hum') is not None:  # humidité rapportée à la glace : à -10 °C, 88 % suffisent presque pour un nuage
+            q=x['T']; g=np.exp(17.62*q/(243.12+q)-22.46*q/(272.62+q)) if q is not None and q<0 else 1
+            O.append((x['lon'],x['lat'],x['alt'],float(np.clip((x['hum']*g-90)/10,0,1))*.9,.25,x['n']))
     return O
 def corr(P,Q,lh,lz): 
     d=((P[:,None,0]-Q[None,:,0])*KX)**2+((P[:,None,1]-Q[None,:,1])*KY)**2; return np.exp(-d/2/lh**2-(P[:,None,2]-Q[None,:,2])**2/2/lz**2)
@@ -53,7 +55,7 @@ def passe(OUT,now=None):
     runs=json.load(open(__file__.replace('assimile.py','runs.json'))); nr=len(runs)
     P=np.array([p for r in runs for p in (r['p'][0],r['p'][2],r['p'][4])]+[[s[2],s[3],s[1]] for s in som],float); ns=len(P)-3*nr
     moy=lambda a: np.concatenate([a[:3*nr].reshape(nr,3).mean(1),a[3*nr:]]); etale=lambda a: np.concatenate([np.repeat(a[:nr],3),a[nr:]])
-    C=Champ(v); G=C.points(); mf=[x for x in m.get('mf',[]) if age(x)<100]; vent+=[x for x in mf if x.get('raf') is not None and x.get('moy') is not None]; O=observations(cams,mf); out={'h':{},'cams':[c['n'] for c in cams],'maj':now.isoformat(timespec='seconds')}
+    C=Champ(v); G=C.points(); mf=[x for x in m.get('mf',[]) if age(x)<100]; vent+=[x for x in mf if x.get('raf') is not None and x.get('moy') is not None]; O=observations(cams,mf); out={'t':d['t'],'h':{},'cams':[c['n'] for c in cams],'maj':now.isoformat(timespec='seconds')}
     if O and any(c['ciel']!='nuit' for c in cams):
         Q=np.array([o[:3] for o in O],float); val=np.array([o[3] for o in O]); e=np.array([o[4] for o in O])/SB
         KG,KP=poids(G,Q,e,LH,LZ),poids(P,Q,e,LH,LZ); t0=max(T(c['t']) for c in cams+mf)
@@ -72,11 +74,11 @@ def passe(OUT,now=None):
         VT=np.array([[x['lon'],x['lat'],x['alt']] for x in tp],float); KT=poids(P,VT,np.full(len(tp),.5),12.,500.); tt=max(T(x['t']) for x in tp)
         pt=corr(VT,P,4.,300.)+1e-12; pt/=pt.sum(1,keepdims=True)
     lim=limite(cams); out['clair']=lim
+    EXPO=np.concatenate([np.tile([.9,.6,.4],nr),np.full(ns,1.2)])
     decroit=lambda e: 0 if e<-35 else float(np.exp(-max(0,e-20)/75)) if e<=200 else 0
     for h,t in enumerate(d['t']):
         k=decroit((T(t)-t0).total_seconds()/60) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
-        if not k and not kv and not kt: continue
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
         if k:
             inn=val-C.lit(A,Q); N=np.clip(A+k*(KG@inn).reshape(A.shape),0,1); r['n']=np.rint(N*100).astype(int).tolist()
@@ -88,9 +90,12 @@ def passe(OUT,now=None):
             bas=np.max([C.lit(N,P-[0,0,q]) for q in(200,350,500,700)],0); r['M']=[int(i) for i in np.where(moy(((F<.35)&(c1>.55)&(bas>.55)).astype(float))>.6)[0]]
             if lim and lim['mer']: r['M']=sorted(set(r['M'])|{int(i) for i in np.where((moy(P[:,2])>=lim['alt']-20)&(moy(F)<.35))[0]})
             print(t[:16],'poids',round(k,2),'toutes les webcams dégagées à partir de',lim)
+        # les modèles lissent les crêtes et y sous-estiment le vent : on prend au moins celui de l'air libre à cette altitude
+        # (23/12/2026 : 5 stations sur 6 à moins de 10 km/h de ce vent)
+        u,x=np.array(v['u'][h],float),np.array(v['v'][h],float); fo=np.hypot(u,x); g=np.maximum(etale(B[7]),EXPO*C.lit(fo,P)); r['W']=np.rint(np.concatenate([g[:3*nr].reshape(nr,3).max(1),g[3*nr:]])).astype(int).tolist()
         if kv:
-            g=etale(B[7]); obs=np.array([x['raf'] for x in vent],float); W=np.maximum(0,g+kv*(KV@(obs-near@g))); r['W']=np.rint(moy(W)).astype(int).tolist()
-            u,x=np.array(v['u'][h],float),np.array(v['v'][h],float); fo=np.hypot(u,x); q=np.log((np.array([y['moy'] for y in vent])+4)/(C.lit(fo,V)+4)); f=np.exp(kv*(KW@q)).reshape(u.shape); r['u']=np.rint(u*f).astype(int).tolist(); r['v']=np.rint(x*f).astype(int).tolist()
+            obs=np.array([x['raf'] for x in vent],float); W=np.maximum(0,g+kv*(KV@(obs-near@g))); r['W']=np.rint(np.concatenate([W[:3*nr].reshape(nr,3).max(1),W[3*nr:]])).astype(int).tolist()
+            q=np.log((np.array([y['moy'] for y in vent])+4)/(C.lit(fo,V)+4)); f=np.exp(kv*(KW@q)).reshape(u.shape); r['u']=np.rint(u*f).astype(int).tolist(); r['v']=np.rint(x*f).astype(int).tolist()
         if kt:  # température : écart au modèle, ramené à l'altitude de la station (6,5 degrés par km)
             t2=etale(B[6]); ec=np.array([x['T'] for x in tp])-(pt@(t2+P[:,2]*.0065)-VT[:,2]*.0065); r['T']=np.rint(moy(t2+kt*(KT@ec))).astype(int).tolist()
             if h==min(int(q) for q in list(out['h'])+[h]): print('écart de température mesuré - prévu :',{x['n']:round(float(q),1) for x,q in zip(tp,ec)})
@@ -107,6 +112,7 @@ def limite(cams):
 if __name__=='__main__':
     o=passe(sys.argv[1]); d=json.load(open(sys.argv[1]+'/data.json')); som=json.load(open(sys.argv[1]+'/sommets.json')); n=len(d['v'][0][0])-len(som)
     for h,r in o['h'].items():
+        if 'F' not in r: continue
         print(d['t'][int(h)])
         for i,s in enumerate(som): print('  %-28s %d m  nuage %d->%d soleil %d->%d rafales %d->%s %s %s'%(s[0],s[1],d['v'][int(h)][4][n+i],r['F'][n+i],d['v'][int(h)][3][n+i],r['S'][n+i],d['v'][int(h)][7][n+i],r.get('W',{n+i:'='})[n+i],'AU-DESSUS' if n+i in r['M'] else '',o['src'][i]))
         break

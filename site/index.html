@@ -1,146 +1,100 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>PreviSki 3 Vallées</title>
-<meta name="claude:search" content="Classement des sommets et des pistes des 3 Vallées selon le soleil, la neige et le vent, heure par heure. On choisit une heure, une priorité, une vallée ou une couleur de piste et la carte en relief montre les nuages et les éclaircies. Prévisions de ski, météo des pistes, où skier aujourd'hui.">
+<meta name="description" content="Où skier dans les 3 Vallées, heure par heure : soleil, neige et vent par sommet et par piste.">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4fc4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0a3a94" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PreviSki"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#071a3d);--ink:light-dark(#0a1f44,#eef4ff);--mut:light-dark(#4c5d7d,#a9bbdc);--line:light-dark(#d5dff0,#22406f);--soft:light-dark(#eaf1fc,#0f2a58);--top:light-dark(#0b4fc4,#0a3a94);--sun:#ffd21f;--bar:light-dark(#0b4fc4,#6fa8ff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a3d);--ink:light-dark(#0a1f44,#eef4ff);--mut:light-dark(#4c5d7d,#a9bbdc);--line:light-dark(#d5dff0,#22406f);--edge:light-dark(#7587a8,#7c93bd);--soft:light-dark(#eaf1fc,#0f2a58);--top:light-dark(#0b4fc4,#0a3a94);--sun:#ffd21f;--bar:light-dark(#0b4fc4,#6fa8ff);--nav:calc(3.75rem + env(safe-area-inset-bottom));--g:max(16px,4vw)}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,8vw,52px)}h2{font-size:28px}p{margin:0}
-header{background:var(--top);color:#fff;padding:20px max(16px,4vw) 16px}
-header p{max-width:62ch;margin-top:8px}header small{display:block;margin-top:8px;font-size:14px;color:#d6e4ff}
-button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-#hours{display:flex;gap:6px;overflow-x:auto;margin-top:-1px;padding:12px max(16px,4vw);background:var(--top);color:#fff}
-#hours b{flex:none;align-self:center;font-weight:600;padding-right:4px}
-#hours button{flex:none;width:58px;height:58px;padding:0;border:0;background:#ffffff24;color:#fff;font-weight:600;position:relative;overflow:hidden}
-#hours button i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--s)*.16px);background:var(--sun)}
-#hours button[aria-pressed=true]{background:#fff;color:#0a1f44}
-#hours span{position:relative;top:-6px}
-main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1320px;margin:auto}
-#mer{font-weight:600;color:var(--sun)}
-#map{position:relative;aspect-ratio:1000/1246;overflow:hidden;background:#26497f;width:100%}
-#map>*{position:absolute;inset:0;width:100%;height:100%}
-#map>#d3{z-index:2;background:#bcd5f5}.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#map>#d3b{z-index:3;inset:8px 8px auto;width:auto;height:auto;display:flex;gap:6px}#d3b button{background:#fff;color:#0a1f44;border-color:#0a1f44;font-weight:600}#d3b button[aria-pressed=true]{background:#0a1f44;color:#fff}.vue{margin:0;padding:12px 16px}
-#cl{image-rendering:auto}
-#map text{font:600 30px Barlow,sans-serif;fill:#0a1f44;stroke:#fff;stroke-width:7;paint-order:stroke;stroke-linejoin:round}
-#map .v{fill:#fff;stroke:#0a1f44;font-size:26px}#map circle{cursor:pointer}#map text,#map polyline{pointer-events:none}
-.key{padding:8px 16px;font-size:14px;color:var(--mut)}
-#cam,#mes{padding:14px max(16px,4vw) 20px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}#cams div,#mesl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}#cams em,#mesl em{font-style:normal;color:var(--mut);font-size:14px;grid-column:1/-1}#camp,#mes p{font-size:14px;color:var(--mut);margin-top:8px}
-#side{padding:20px max(16px,4vw) 32px}
-.seg{display:flex;gap:6px;margin:12px 0}.seg button{flex:1;padding:0 6px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-.fil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fil input{grid-column:1/-1}
-[hidden]{display:none!important}.ck{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px}.ck input{width:22px;min-height:22px;height:22px;accent-color:light-dark(#0b4fc4,#6fa8ff)}
-ol{list-style:none;margin:10px 0 0;padding:0}
-li{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:4px 10px;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0;background:none;align-items:center}
-.n{font-size:34px;text-align:right}.row strong{font-weight:600;font-size:17px}.row em{font-style:normal;color:var(--mut);font-size:14px;display:block}
-.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid #fff}
+h1{font-size:clamp(2.1rem,8vw,3.2rem)}h2{font-size:1.75rem}p{margin:0}[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);padding:0 12px;touch-action:manipulation}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--sun)}
+a{color:light-dark(#0b4fc4,#9cc3ff)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.saut{position:fixed;left:8px;top:-80px;z-index:20;background:var(--sun);color:#0a1f44;padding:10px 14px}.saut:focus{top:8px}
+.large{max-width:1320px;margin:auto}
+header{background:var(--top);color:#fff;padding:calc(14px + env(safe-area-inset-top)) var(--g) 12px}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.9rem;color:#d6e4ff}
+.tete button{background:#ffffff24;border:0;color:#fff;font-size:.9rem}
+header p{max-width:62ch;margin-top:8px}#mer{font-weight:600;color:var(--sun)}#ava{font-size:.9rem}#ava a{color:#fff}
+#barre{position:sticky;top:0;z-index:6;background:var(--top);color:#fff;padding:8px var(--g) 10px}
+#jours{display:flex;gap:6px;margin-bottom:6px}#jours button{flex:1;border:0;background:#ffffff24;color:#fff;font-weight:600}
+#hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+#hours button{height:52px;padding:0;border:0;background:#ffffff24;color:#fff;font-weight:600;position:relative;overflow:hidden;min-width:0}
+#hours i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--s)*.13px);background:var(--sun)}#hours span{position:relative;top:-5px}
+#barre [aria-pressed=true]{background:#fff;color:#0a1f44}#barre button:focus-visible{outline-color:#fff}
+#old,#inst{background:var(--sun);color:#0a1f44;padding:10px var(--g);font-weight:600}
+#inst{display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:500}#inst button{background:#0a1f44;color:#fff;border:0;flex:none}
+section{padding:18px var(--g) 28px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.seg button{flex:1 1 auto;padding:0 8px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:6px}.fil input{grid-column:1/-1}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 10px}.ck input{width:22px;min-width:22px;min-height:22px;height:22px;accent-color:light-dark(#0b4fc4,#6fa8ff)}
+ol{list-style:none;margin:8px 0 0;padding:0}li{border-bottom:1px solid var(--line);scroll-margin:140px 0 90px}
+.row{display:grid;grid-template-columns:minmax(2.6rem,auto) minmax(0,1fr);gap:4px 12px;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0;background:none;align-items:center}
+.n{font-size:2.1rem;text-align:right}.row strong{font-weight:600;font-size:1.06rem}.row em{font-style:normal;color:var(--mut);font-size:.9rem;display:block}
+.dot{display:inline-block;width:.85em;height:.85em;border-radius:50%;margin-right:.4em;vertical-align:-.05em;border:1px solid var(--bg);outline:1px solid var(--edge)}
 .meter{grid-column:2;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--bar)}
-.det{padding:4px 0 18px}.det dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.det dt{font-size:14px;color:var(--mut)}.det dd{margin:0;font-weight:600}
-.hh{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;height:92px;align-items:end;text-align:center;font-size:13px}.hh i{display:block;background:var(--bar);border-radius:3px 3px 0 0}.hh .on i{background:var(--sun)}
-a{color:light-dark(#0b4fc4,#9cc3ff)}.det a{display:inline-block;padding:10px 0;font-weight:600}
+.det{padding:4px 0 18px}.det dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:8px;margin:0 0 12px}.det dt{font-size:.9rem;color:var(--mut)}.det dd{margin:0;font-weight:600}.det p{margin:0 0 10px}
+.notes{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:12px;font-size:.95rem}
+.hh{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;text-align:center;font-size:.82rem}.hh button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100px;padding:0;border:0;background:none;min-width:0;text-align:center}.hh i{display:block;background:var(--bar);border-radius:3px 3px 0 0}.hh [aria-pressed=true]{font-weight:700}.hh [aria-pressed=true] i{background:var(--sun);outline:1px solid var(--ink)}
+.det a{display:inline-block;padding:12px 0;font-weight:600}
 #more{width:100%;margin-top:14px}
-section.plan{background:var(--soft);padding:32px max(16px,4vw)}.plan>div,footer>div{max-width:1240px;margin:auto}
-.pl{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(60px,30%);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-.pl em{font-style:normal;color:var(--mut);font-size:14px;display:block}.pl .m{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.pl .m i{display:block;height:100%;background:var(--sun)}
-footer{padding:28px max(16px,4vw) 48px}footer p{max-width:70ch;margin-top:10px}
-#old{background:var(--sun);color:#0a1f44;padding:10px max(16px,4vw);font-weight:600}
-.two{max-width:1320px;margin:auto;display:grid}
-@media(min-width:900px){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.l{align-self:start}#map{max-height:calc(100vh - 44px);width:auto;max-width:100%;margin:auto}}
-</style></head><body>
-<header><h1 id="ti">Où skier dans les 3 Vallées</h1><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><small id="maj"></small></header>
-<div id="old" hidden></div>
-<div id="hours" role="group" aria-label="Heure"></div>
-<main><div class="l"><div class="seg vue" id="vue" role="group" aria-label="Vue"><button data-w="3" aria-pressed="false">Carte 3D</button><button data-w="2" aria-pressed="true">Carte à plat</button></div><div id="map"><div id="d3" hidden></div><div id="d3b" hidden><button data-b="n" aria-pressed="true">Nuages</button><button data-b="v" aria-pressed="true">Vent</button><button data-b="i">Incliner</button><button data-b="+" aria-label="Zoomer">+</button><button data-b="-" aria-label="Dézoomer">−</button></div><img src="relief.jpg" alt=""><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="img" aria-label="Carte des pistes et des sommets"></svg></div>
-<p class="key" id="key">Jaune : soleil prévu. Gris : nuages, plus épais quand la piste est dedans. Touche un sommet pour le détail.</p></div>
-<div id="side"><h2 id="lt">Le classement</h2>
-<div class="seg" id="mode" role="group" aria-label="Priorité"></div>
-<div class="seg" id="kind" role="group" aria-label="Type"></div>
-<div class="fil"><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher"><select id="sec" aria-label="Vallée"></select><select id="col" aria-label="Couleur"><option value="">Toutes couleurs</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select></div>
+.pl{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(50px,24%);gap:12px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
+.pl em{font-style:normal;color:var(--mut);font-size:.9rem;display:block}.pl .m{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.pl .m i{display:block;height:100%;background:var(--sun)}
+.lg div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}.lg em{font-style:normal;color:var(--mut);font-size:.9rem;grid-column:1/-1}.src{font-size:.9rem;color:var(--mut);margin-top:8px}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+#infos p{max-width:70ch;margin-top:10px}
+/* carte */
+#carte{padding:0}#map{position:relative;overflow:hidden;background:#26497f;width:100%}#plat{position:absolute;inset:0;margin:auto;aspect-ratio:1000/1246;height:100%;max-width:100%}
+#plat>*{position:absolute;inset:0;width:100%;height:100%}#d3{position:absolute;inset:0;background:#bcd5f5}.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#map text{font:600 32px Barlow,sans-serif;fill:#0a1f44;stroke:#fff;stroke-width:7;paint-order:stroke;stroke-linejoin:round}#map .v{font-size:26px;fill:#fff;stroke:#0a1f44}#map g[data-i]{cursor:pointer}#map text.v,#map polyline{pointer-events:none}
+.outils{position:absolute;z-index:3;display:flex;gap:6px;flex-wrap:wrap}.outils button{background:#fff;color:#0a1f44;border-color:#0a1f44;font-weight:600}.outils [aria-pressed=true]{background:#0a1f44;color:#fff}
+#vue{left:8px;top:8px;right:60px}#gest{right:8px;top:8px;flex-direction:column}#gest button{padding:0;font-size:1.2rem}
+#mini{position:absolute;z-index:4;left:8px;right:8px;bottom:8px;max-width:460px;margin:auto;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0005;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+#mini em{font-style:normal;color:var(--mut);font-size:.92rem;display:block}#mini .voir{grid-column:1/-1;background:var(--ink);color:var(--bg);font-weight:600}
+#key{padding:8px 16px;font-size:.9rem;color:var(--mut)}
+nav{position:fixed;z-index:10;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--edge)}
+nav button{border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.82rem;padding:0;color:var(--mut)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav [aria-current]{color:var(--bar);font-weight:700;box-shadow:inset 0 3px var(--bar)}
+@media(max-width:899px){body{padding-bottom:var(--nav)}
+body:not([data-v=liste]) .rep,body:not([data-v=liste]) #inst{display:none!important}body:not([data-v=liste]) header{padding-bottom:0}
+body:not([data-v=liste]) #liste,body:not([data-v=liste]) #prog,body:not([data-v=carte]) #carte,body:not([data-v=direct]) #direct,body:not([data-v=infos]) #infos{display:none}
+body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=direct] header,body[data-v=infos] header{padding-bottom:12px}
+#map{height:max(300px,calc(100dvh - var(--nav) - 14.2rem - env(safe-area-inset-top)))}}
+@media(max-width:899px) and (orientation:landscape){#barre{position:static}#map{height:calc(100dvh - var(--nav))}}
+@media(min-width:900px){nav{display:none}main{max-width:1320px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#carte{grid-column:1;grid-row:1/3;align-self:stretch;padding:18px 0 0}.colle{position:sticky;top:84px}#map{height:calc(100dvh - 210px);min-height:420px;border-radius:12px}#liste{grid-column:2;grid-row:1}#prog{grid-column:2;grid-row:2}#direct{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:40px}#infos{grid-column:1/-1}#hours button{height:48px}#barre .large{display:grid;grid-template-columns:minmax(260px,1fr) 3fr;gap:16px}#jours{margin:0}#jours button{height:48px}}
+</style></head><body data-v="liste">
+<a class="saut" href="#lt">Aller au classement</a>
+<header><div class="large"><div class="tete"><span id="maj">PreviSki 3 Vallées</span><button id="act">Actualiser</button></div>
+<div class="rep"><h1 id="ti">Où skier dans les 3 Vallées</h1><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><p id="ava" hidden></p></div></div></header>
+<div id="old" role="status" hidden></div>
+<div id="inst" hidden><span id="instt"></span><button id="insto">Installer</button><button id="instn">Plus tard</button></div>
+<div id="barre"><div class="large"><div id="jours" role="group" aria-label="Jour"></div><div id="hours" role="group" aria-label="Heure"></div></div></div>
+<p class="vh" role="status" id="dit"></p>
+<main>
+<section id="carte" aria-label="Carte"><div class="colle"><div id="map"><div id="plat" hidden><img src="relief.jpg" alt="" loading="lazy"><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="group" aria-label="Carte des pistes et des sommets"></svg></div><div id="d3" hidden></div>
+<div class="outils" id="vue"><button data-w="3" aria-pressed="true">3D</button><button data-w="2" aria-pressed="false">À plat</button><button data-b="n" aria-pressed="true">Nuages</button><button data-b="v" aria-pressed="true">Vent</button></div>
+<div class="outils" id="gest"><button data-b="+" aria-label="Zoomer">+</button><button data-b="-" aria-label="Dézoomer">−</button><button data-b="g" aria-label="Tourner à gauche">↺</button><button data-b="d" aria-label="Tourner à droite">↻</button><button data-b="i" aria-label="Changer l'inclinaison">⤢</button><button data-b="0" aria-label="Vue de départ">⌂</button></div>
+<div id="mini" role="status" hidden></div></div><p id="key"></p></div></section>
+<section id="liste"><div class="seg" id="kind" role="group" aria-label="Type"></div><div class="seg" id="mode" role="group" aria-label="Priorité"></div>
+<div class="fil"><select id="sec" aria-label="Vallée"></select><select id="col" aria-label="Couleur de piste"><option value="">Toutes couleurs</option><option value="vb">Vertes et bleues</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher une piste ou un sommet"></div>
 <label class="ck" id="okl" hidden><input id="ok" type="checkbox" checked> Masquer ce qui est fermé</label>
-<ol id="ls"></ol><button id="more">Voir plus</button></div></main>
-<div class="two">
-<section id="cam" hidden><h2>Vu sur les webcams</h2><div id="cams"></div><p id="camp"></p></section>
-<section id="mes" hidden><h2>Mesuré sur place</h2><div id="mesl"></div><p>Température, humidité et neige des stations : Météo-France. Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct : <a href="https://holfuy.com/fr/weather/907">Mont Vallon</a>, <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a> et <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>, sur Holfuy.</p></section>
-</div>
-<section class="plan"><div><h2>Où aller, heure par heure</h2><p id="ph"></p><div id="pl"></div></div></section>
-<footer><div><h2>Avant de partir</h2>
+<h2 id="lt" tabindex="-1">Le classement</h2><p class="src" id="ls0"></p><ol id="ls"></ol><button id="more" hidden>Voir plus</button></section>
+<section id="prog"><h2 id="pt">Heure par heure</h2><p id="ph"></p><div id="pl"></div></section>
+<section id="direct"><div id="cam"><h2>Vu sur les webcams</h2><div class="lg" id="cams"><p>Aucune webcam lue pour l'instant.</p></div><p class="src" id="camp"></p></div>
+<div id="mes"><h2>Mesuré sur place</h2><div class="lg" id="mesl"><p>Aucune mesure reçue pour l'instant.</p></div><p class="src">Température, humidité et neige des stations : Météo-France. Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct, sur Holfuy : <a href="https://holfuy.com/fr/weather/907">Mont Vallon</a>, <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a>, <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>.</p></div></section>
+<section id="infos"><h2>Avant de partir</h2>
 <p><span id="om">L'ouverture des pistes n'a pas pu être lue cette fois.</span> Une piste peut fermer entre-temps : vérifie sur <a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening">l'état officiel des pistes et remontées</a>. Le classement ne tient pas compte du risque d'avalanche.</p>
-<p>Les nuages et le vent sont calculés en 3D : la prévision donne une valeur tous les 2,5 km et par tranche d'altitude, puis les webcams et les stations de vent la corrigent. Un sommet sans webcam reçoit donc une estimation, pas une observation.</p>
-<p>Hors webcams, vent mesuré et bulletin neige, ce sont des prévisions : un nuage peut arriver une heure plus tôt ou plus tard. Un coup d'œil à la webcam du sommet confirme. La neige fraîche est calculée par les modèles et peut différer du relevé de la station.</p>
-<p>Le score mélange le ciel (soleil, nuage sur la piste, ombre du relief), la neige (fraîche, température, regel) et le vent. Équilibre : 45, 35 et 20 %. Soleil : 70, 15 et 15 %. Neige : 25, 60 et 15 %.</p>
-<p>Météo : MétéoSuisse ICON-CH1 et Météo-France AROME, via Open-Meteo. Carte 3D : three.js (licence MIT). Pistes : © contributeurs OpenStreetMap, via Overture Maps. Relief : Terrain Tiles (AWS).</p></div></footer>
-<script>{
-const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const W={eq:['Équilibre',.45,.35,.2],so:['Soleil',.7,.15,.15],ne:['Neige',.25,.6,.15]},C={verte:'#1fa34a',bleue:'#1467e0',rouge:'#e0202b',noire:'#111'};
-const L='https://www.les3vallees.com/en/live/webcams/',CAM={caron:['Cime Caron',L+'val-thorens?webcam=webcam-val-thorens-cime-caron#webcam-list'],vt:['Val Thorens',L+'val-thorens'],bouchet:['Orelle, Plan Bouchet',L+'orelle?webcam=webcam-orelle-plan-bouchet#webcam-list'],chambre:['Mont de la Chambre',L+'les-menuires?webcam=webcam-les-menuires-mont-de-la-chambre#webcam-list'],marches:['Roc des 3 Marches',L+'les-menuires?webcam=webcam-les-menuires-roc-des-3-marches#webcam-list'],masse:['La Masse','https://www.skaping.com/les-menuires/la-masse'],mb:['Méribel',L+'meribel'],mv:['Mont Vallon',L+'meribel?webcam=webcam-meribel-mont-vallon'],tg:['Tougnète',L+'meribel?webcam=webcam-meribel-tougnete'],rf:['Roc de Fer',L+'meribel?webcam=webcam-meribel-roc-de-fer'],smb:['Saint-Martin',L+'saint-martin-de-belleville'],saulire:['La Saulire','https://www.skaping.com/courchevel/saulire'],signal:['Le Signal',L+'courchevel?webcam=webcam-courchevel-signal'],chenus:['Les Chenus',L+'courchevel?webcam=webcam-courchevel-les-chenus'],loze:['Col de la Loze',L+'courchevel?webcam=webcam-courchevel-col-de-la-loze']};
-const st={h:0,mode:'eq',kind:'s',n:15,open:null};let D,M,IT=[],loc=[];
-try{const m=localStorage.getItem('previski-mode');if(W[m])st.mode=m}catch(e){}
-const pf=(t,o)=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',...o}).format(new Date(t));
-const hr=t=>parseInt(pf(t,{hour:'numeric'}))+' h',dy=t=>pf(t,{weekday:'long',day:'numeric'}),v=(h,k,i)=>D.v[h][k][i];
-const sc=(h,i,m=st.mode)=>v(h,0,i)*W[m][1]+v(h,1,i)*W[m][2]+v(h,2,i)*W[m][3];
-const sky=(h,i)=>{const s=v(h,3,i),f=v(h,4,i),l=v(h,5,i);if(AU[h+'-'+i]&&f<30)return 'au-dessus des nuages'+(l<40?', à l\'ombre du relief':s>=60?', soleil':s>=20?', soleil voilé':'');return v(h,8,i)>0?'neige qui tombe':f>=55?'dans le nuage':s>=60?(l<40?'ciel dégagé, à l\'ombre du relief':'soleil'):s>=20?'éclaircies'+(f>=25?', nuage par moments':l<40?', à l\'ombre du relief':''):f>=25?'nuage par moments':'gris mais visible'};
-const X=o=>(o-6.46)/.24*1000,my=a=>Math.log(Math.tan(Math.PI/4+a*Math.PI/360)),Y=a=>(my(45.445)-my(a))/(my(45.445)-my(45.235))*1246;
-const O={'-1':'ouverture inconnue',0:'fermée',1:'ouverture prévue',2:'ouverte',3:'ouverte en partie'},OS={'-1':'accès inconnu',0:'accès fermé',1:'accès prévu',2:'accès ouvert'},op=i=>D.o?D.o[i]:-1,otx=o=>(o.cam?OS:O)[op(o.i)],ok=o=>!D.o||op(o.i)!==0;
-const near=(o,a)=>IT.filter(i=>i.cam).sort((p,q)=>Math.hypot((p.x-X(o)),(p.y-Y(a)))-Math.hypot(q.x-X(o),q.y-Y(a)))[0].cam;
-function cloud(){const c=$('cl').getContext('2d'),t=document.createElement('canvas');t.width=D.gx;t.height=D.gy;const k=t.getContext('2d'),m=k.createImageData(D.gx,D.gy),[S,F]=D.g[st.h];
-S.forEach((s,i)=>{const sun=s/100,f=F[i]/100,ye=Math.max(0,sun*(1-f)-.08),gr=(1-sun)*.42+f*.38,a=Math.min(.86,ye*.5+gr),w=ye*.5/(ye*.5+gr+1e-6);m.data.set([255*w+(1-w)*92,206*w+(1-w)*104,30*w+(1-w)*128,a*255],i*4)});
-k.putImageData(m,0,0);c.clearRect(0,0,200,250);c.imageSmoothingQuality='high';c.drawImage(t,0,0,200,250)}
-function map(){const nr=IT.findIndex(i=>i.cam),top=IT.slice(nr).filter(ok).sort((a,b)=>sc(st.h,b.i)-sc(st.h,a.i)),lab=[];
-for(const s of top){if(lab.length>5)break;if(!lab.some(q=>Math.abs(q.y-s.y)<44&&Math.abs(q.x-s.x)<330))lab.push(s)}
-const V=[['Courchevel',6.634,45.4155],['Méribel',6.566,45.397],['Saint-Martin',6.505,45.380],['Les Menuires',6.537,45.324],['Val Thorens',6.580,45.298]].map(([n,o,a])=>`<text class="v" x="${X(o)}" y="${Y(a)}" text-anchor="middle">${n}</text>`).join('');
-$('sv').innerHTML=IT.slice(0,nr).map(r=>r.g.map(g=>`<polyline points="${g.map(p=>X(p[0]).toFixed(0)+','+Y(p[1]).toFixed(0)).join(' ')}" fill="none" stroke="${C[r.c]}" ${ok(r)?'':'stroke-dasharray="4 9"'} stroke-width="${st.open===r.i?12:3}" stroke-linejoin="round"/>`).join('')).join('')+V+IT.slice(nr).map(s=>`<circle data-i="${s.i}" cx="${s.x}" cy="${s.y}" r="${lab.includes(s)?17:12}" fill="${lab.includes(s)?'#ffd21f':ok(s)?'#fff':'#8b95a8'}" stroke="#0a1f44" stroke-width="4"/>`).join('')+lab.map(s=>{const e=s.x>640;return `<text x="${s.x+(e?-25:25)}" y="${s.y+10}" text-anchor="${e?'end':'start'}">${E(s.n)}</text>`}).join('')}
-function det(i){const h=st.h,o=IT[i],ds=D.t.map((t,k)=>k).filter(k=>dy(D.t[k])===dy(D.t[h])),c=o.cam?CAM[o.cam]:CAM[near(o.lon,o.lat)];
-return `<div class="det"><dl>${[['Ciel',sky(h,i)],['Température',v(h,6,i)+' °C'],['Rafales',v(h,7,i)+' km/h'],['Neige fraîche estimée',`${D.f24[i]} cm en 24 h, ${D.f72[i]} cm en 72 h`]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${o.w?`<p>${o.wd<.7?'Webcam sur place':`Webcam la plus proche : ${E(o.w.n)}, à ${o.wd.toFixed(1).replace('.',',')} km`}, à ${pf(o.w.t,{hour:"2-digit",minute:"2-digit"})} : ${E(o.w.note)}</p>`:""}${o.src&&!o.w&&Z&&Z.h[h]&&Z.h[h].F?`<p>${o.src.length?`Pas de lecture de webcam ici : nuage estimé en 3D surtout d'après ${o.src.map(E).join(' et ')}.`:'Trop loin des webcams lues : nuage selon la prévision.'}</p>`:''}${o.v?`<p>Vent mesuré à ${E(o.v.n)} à ${pf(o.v.t,{hour:"2-digit",minute:"2-digit"})} : ${Math.round(o.v.moy)} km/h, rafales ${Math.round(o.v.raf)} km/h</p>`:""}<div class="hh">${ds.map(k=>`<div class="${k===h?'on':''}">${Math.round(sc(k,i))}<i style="height:${sc(k,i)*.5}px"></i>${hr(D.t[k])}</div>`).join('')}</div><a href="${c[1]}">Webcam${o.cam?'':' la plus proche'} : ${c[0]}</a></div>`}
-function list(){const q=$('q').value.trim().toLowerCase(),s=$('sec').value,c=$('col').value,A=IT.filter(o=>(st.kind==='s')===!!o.cam&&(!s||o.s===s)&&(st.kind==='s'||!c||o.c===c)&&(!q||o.n.toLowerCase().includes(q))&&(q||!$('ok').checked||ok(o))).sort((a,b)=>sc(st.h,b.i)-sc(st.h,a.i));
-$('col').disabled=st.kind==='s';$('lt').textContent=`Le classement à ${hr(D.t[st.h])}`;
-$('ls').innerHTML=A.slice(0,st.n).map(o=>{const k=Math.round(sc(st.h,o.i));return `<li><button class="row" data-i="${o.i}" aria-expanded="${st.open===o.i}"><span class="n">${k}</span><span><strong>${o.c?`<span class="dot" style="background:${C[o.c]}"></span>`:''}${E(o.n)}</strong><em>${E(o.s)}, ${o.c?o.t+' à '+o.b:o.t} m${D.o?', '+otx(o):''} · ${sky(st.h,o.i)}${v(st.h,7,o.i)>=50?', rafales '+v(st.h,7,o.i)+' km/h':''}</em></span><span class="meter"><i style="width:${k}%"></i></span></button>${st.open===o.i?det(o.i):''}</li>`}).join('')||'<li><p style="padding:16px 0">Rien ne correspond. Élargis la vallée ou la couleur.</p></li>';
-$('more').hidden=A.length<=st.n}
-const best=h=>IT.filter(o=>o.cam&&ok(o)).sort((a,b)=>sc(h,b.i)-sc(h,a.i))[0];
-function head(){const b=best(st.h),r=IT.filter(o=>o.c&&(!D.o||op(o.i)===2)).sort((a,b)=>sc(st.h,b.i)-sc(st.h,a.i))[0],h=st.h;$('ti').textContent=`${b.n}, vers ${hr(D.t[h])}`;
-$('su').textContent=`${pf(D.t[h],{weekday:'long'})[0].toUpperCase()+pf(D.t[h],{weekday:'long'}).slice(1)}, le meilleur sommet : ${sky(h,b.i)}, ${v(h,6,b.i)} °C, rafales ${v(h,7,b.i)} km/h. Meilleure piste : ${r.n} (${r.c}, ${r.s}).`;
-{const m=clair(h);$('mer').hidden=!m;if(m)$('mer').textContent=`À partir de ${m.alt} m, les ${m.n} webcams sont toutes dégagées${m.mer?', au-dessus des nuages':''} (relevé de ${pf(m.t,{hour:'2-digit',minute:'2-digit'})}).`}
-$('hours').innerHTML=D.t.map((t,k)=>(k===0||dy(t)!==dy(D.t[k-1])?`<b>${pf(t,{weekday:'short'})}</b>`:'')+`<button data-h="${k}" aria-pressed="${k===h}" style="--s:${v(k,0,best(k).i)}"><i></i><span>${hr(t)}</span></button>`).join('');
-const ds=D.t.map((t,k)=>k).filter(k=>dy(D.t[k])===dy(D.t[h]));$('ph').textContent=`Le meilleur sommet de chaque heure, ${dy(D.t[h])}. La barre donne la qualité du ciel.`;
-$('pl').innerHTML=ds.map(k=>{const o=best(k);return `<div class="pl"><strong>${hr(D.t[k])}</strong><span>${E(o.n)}<em>${E(o.s)}, ${sky(k,o.i)}</em></span><span class="m"><i style="width:${v(k,0,o.i)}%"></i></span></div>`}).join('')}
-const segs=()=>{$('mode').innerHTML=Object.entries(W).map(([k,w])=>`<button data-m="${k}" aria-pressed="${k===st.mode}">${w[0]}</button>`).join('');$('kind').innerHTML=[['s','Sommets'],['p','Pistes']].map(([k,w])=>`<button data-k="${k}" aria-pressed="${k===st.kind}">${w}</button>`).join('')};
-const all=()=>{const x=$('hours').scrollLeft;segs();head();cloud();map();list();$('hours').scrollLeft=x;G3&&G3.maj()};
-let G3=null;const KEY=$('key').textContent,gros=i=>{const f=v(st.h,4,i),s=v(st.h,3,i);return f>=55?'nuage':s>=50?'soleil':'gris'};
-async function vue(n){if(n==='3'&&!G3){try{if(!VO)throw 0;$('key').textContent='Chargement de la carte 3D…';$('d3').hidden=false;const{carte3d}=await import('./3d.js');
-G3=await carte3d($('d3'),{D,V:VO,Z,IT,X,Y,C,ok,etat:()=>({h:st.h,open:st.open,ciel:(h,i)=>gros(i),note:(h,i)=>sc(h,i)}),choisir:montre})}catch(e){console.error(e);$('d3').hidden=true;$('key').textContent='La carte 3D ne peut pas s\'afficher ici. '+KEY;$('vue').hidden=true;return}}
-const t=n==='3';$('d3').hidden=$('d3b').hidden=!t;G3&&G3.actif(t);$('key').textContent=t?'Nuages et vent par altitude, estimés à l\'heure choisie. Fais glisser pour tourner, pince pour zoomer. Point jaune : soleil. Gris foncé : dans le nuage. Hauteurs exagérées 1,7 fois.':KEY;
-document.querySelectorAll('#vue button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===n))}
-const on=(id,at,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest(`[data-${at}]`);if(b&&D)f(b.dataset[at])});
-on('hours','h',k=>{st.h=+k;all()});on('mode','m',k=>{st.mode=k;try{localStorage.setItem('previski-mode',k)}catch(e){}all()});on('kind','k',k=>{st.kind=k;st.n=15;st.open=null;segs();map();list()});
-on('ls','i',k=>{st.open=st.open===+k?null:+k;list();map();G3&&G3.maj()});function montre(k){st.kind='s';st.open=+k;st.n=30;$('q').value='';$('sec').value='';segs();list();G3&&G3.maj();document.querySelector(`#ls [data-i="${k}"]`)?.scrollIntoView({block:'center'})}
-on('sv','i',montre);on('vue','w',vue);on('d3b','b',k=>{if(!G3)return;if(k==='n'||k==='v')document.querySelector(`[data-b=${k}]`).setAttribute('aria-pressed',G3.bascule(k));else if(k==='i')G3.incline();else G3.zoom(k==='+'?.8:1.25)});
-$('more').addEventListener('click',()=>{st.n+=30;list()});for(const i of['q','sec','col','ok'])$(i).addEventListener('input',()=>{if(D){st.n=15;list()}});
-const dist=(a,b)=>Math.hypot((a.lon-b.lon)*78.3,(a.lat-b.lat)*111.3);
-// Correction 3D : ce que voient les webcams, étendu en altitude et en distance à tous les sommets et pistes (assimile.py)
-const wr=x=>Math.max(0,Math.min(1,(x-30)/55));let Z=null,VO=null;const AU={};
-function projette(z){if(!z)return;Z=z;const nr=IT.findIndex(o=>o.cam);if(z.src)IT.forEach((o,i)=>{if(o.cam)o.src=z.src[i-nr]});
-for(const[h,q]of Object.entries(z.h)){const V=D.v[h];if(q.F)IT.forEach(({i})=>{const f=V[4][i]/100,s=V[3][i]/100,l=V[5][i]/100,F=q.F[i]/100,S=q.S[i]/100;
-V[0][i]=Math.round(Math.max(0,Math.min(100,(V[0][i]/(1-.8*f)+(S-s)*(19+55*(.35+.65*l)))*(1-.8*F))));V[3][i]=q.S[i];V[4][i]=q.F[i]});if(q.T)IT.forEach(({i})=>{V[6][i]=q.T[i]});(q.M||[]).forEach(i=>AU[h+'-'+i]=1);
-if(q.W)IT.forEach(({i})=>{V[2][i]=Math.max(0,Math.min(100,Math.round(V[2][i]+100*(wr(V[7][i])-wr(q.W[i])))));V[7][i]=q.W[i]})}}
-const clair=h=>Z&&Z.clair&&Z.h[h]&&Z.h[h].F?Z.clair:null;
-function live(w){const c=(w&&w.c||[]).filter(x=>Date.now()-new Date(x.t)<108e5);if(!c.length)return;for(const o of IT){const z=o.cam?o.t:(o.t+o.b)/2;o.w=c.filter(x=>dist(x,o)<3&&Math.abs(x.alt-z)<350).sort((a,b)=>dist(a,o)-dist(b,o))[0];o.wd=o.w?dist(o.w,o):0}
-$('cam').hidden=false;{const li=[...c].sort((a,b)=>b.alt-a.alt).map(x=>`<div><strong>${E(x.n)}, ${Math.round(x.alt)} m</strong><span>${pf(x.t,{hour:'2-digit',minute:'2-digit'})}</span><em>${E(x.note)}</em></div>`);$('cams').innerHTML=li.slice(0,8).join('')+(li.length>8?`<details><summary>Voir les ${li.length-8} autres webcams</summary>${li.slice(8).join('')}</details>`:'')}
-$('camp').textContent=`Images lues par ${w.par}. Elles corrigent la prévision 3D des nuages, de moins en moins quand on s'éloigne en distance, en altitude ou en heures.`}
-function mes(m){if(!m)return;M=m;const now=Date.now(),vs=m.vent.filter(x=>now-new Date(x.t)<54e5),ne=m.neige,mf=(m.mf||[]).filter(x=>now-new Date(x.t)<72e5&&(x.alt>2500||dist(x,{lon:6.58,lat:45.34})<14));if(!vs.length&&!ne.length&&!mf.length)return;
-for(const o of IT){const z=o.cam?o.t:(o.t+o.b)/2,k=vs.filter(x=>dist(x,o)<2.5&&Math.abs(x.alt-z)<350).sort((a,b)=>dist(a,o)-dist(b,o))[0];if(!k)continue;o.v=k;
-}
-$('mes').hidden=false;$('mesl').innerHTML=mf.map(x=>`<div><strong>${E(x.n)}, ${Math.round(x.alt)} m</strong><span>${pf(x.t,{hour:'2-digit',minute:'2-digit'})}</span><em>${[`${String(x.T).replace('.',',')} °C`,x.raf!=null&&`rafales ${Math.round(x.raf)} km/h`,x.hum!=null&&`humidité ${Math.round(x.hum)} %`,x.neige!=null&&`${Math.round(x.neige)} cm de neige au sol`].filter(Boolean).join(', ')}</em></div>`).join('')+vs.map(x=>`<div><strong>${E(x.n)}, ${Math.round(x.alt)} m</strong><span>${pf(x.t,{hour:'2-digit',minute:'2-digit'})}</span><em>Vent moyen ${Math.round(x.moy)} km/h, rafales ${Math.round(x.raf)} km/h</em></div>`).join('')+ne.map(x=>`<div><strong>Neige, ${E(x.s)}</strong><span>${E((x.maj||'').slice(0,5))}</span><em>${x.l.map(l=>`${E(l[0])} : ${Math.round(l[2])} cm${l[3]?', '+E(l[3]):''}`).join(' · ')}${x.risque?`. Risque d'avalanche ${Math.round(x.risque)} sur 5`:''}</em></div>`).join('')}
-Promise.all(['data','pistes','sommets','webcams','mesures','volume','ciel3d'].map(f=>fetch(f+'.json?t='+Math.floor(Date.now()/6e4)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(!['data','pistes','sommets'].includes(f))return null;throw e}))).then(([d,p,s,w,m,vo,z])=>{D=d;if(vo&&vo.t.join()===d.t.join())VO=vo;else z=null;
-IT=[...p.map((r,i)=>({...r,i,lon:r.g[0][0][0],lat:r.g[0][0][1]})),...s.map((r,i)=>({n:r[0],t:r[1],lon:r[2],lat:r[3],s:r[4],cam:r[5],i:p.length+i,x:Math.round(X(r[2])),y:Math.round(Y(r[3]))}))];
-$('sec').innerHTML='<option value="">Toutes vallées</option>'+[...new Set(IT.map(o=>o.s))].map(o=>`<option>${E(o)}</option>`).join('');
-projette(z);live(w);mes(m);if(!VO)$('vue').hidden=true;
-const k=D.t.findIndex(t=>new Date(t)>=Date.now()-6e5);st.h=k<0?D.t.length-1:k;if(D.o){$('okl').hidden=false;$('om').textContent=`L'ouverture affichée est celle relevée sur le site des 3 Vallées ${pf(D.om,{weekday:'long',hour:'2-digit',minute:'2-digit'})}, même pour les heures de demain.`}$('maj').textContent=(D.o?`Pistes ouvertes relevées à ${pf(D.om,{hour:'2-digit',minute:'2-digit'})}. `:'')+`Prévision calculée ${pf(D.maj,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`;
-const age=(Date.now()-new Date(D.maj))/36e5;if(age>12){$('old').hidden=false;$('old').textContent=k<0?'Ces prévisions sont périmées : demande une mise à jour avant de t\'y fier.':'Prévision vieille de plus de 12 heures : à rafraîchir.'}
-all();if(VO)vue('3');document.querySelector('#hours [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}).catch(e=>{console.error(e);$('su').textContent='Les prévisions n\'ont pas pu être chargées. Recharge la page.'});
-const ne=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ne>6e5)location.reload()});
-}</script></body></html>
+<p><strong>La note sur 100</strong> mélange le ciel (soleil, nuage sur place, ombre), la neige (fraîche, température, regel, exposition nord ou sud) et le vent. Équilibre : 45, 35 et 20 %. Soleil : 70, 15 et 15 %. Neige : 25, 60 et 15 %, et les pistes presque plates y perdent 8 points. Au-delà de 50 km/h de rafales, la note est plafonnée. Très bon à partir de 80, bon à partir de 65, moyen à partir de 50.</p>
+<p><strong>Les nuages et le vent sont calculés en 3D.</strong> La prévision donne une valeur tous les 2,5 km et par tranche d'altitude, puis les webcams et les stations la corrigent pour les heures qui suivent. Un sommet sans webcam reçoit une estimation, pas une observation : loin d'une webcam, elle peut se tromper.</p>
+<p>Demain, ce sont seulement des prévisions : un nuage peut arriver une heure plus tôt ou plus tard. La neige fraîche est calculée et peut différer du relevé de la station.</p>
+<p id="insth"></p>
+<p>Météo : MétéoSuisse ICON-CH1 et Météo-France AROME, via Open-Meteo. Pistes : © contributeurs OpenStreetMap, via Overture Maps. Relief : Terrain Tiles (AWS). Carte 3D : three.js (licence MIT).</p></section>
+</main>
+<nav aria-label="Rubriques"><button data-v="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Classement</button><button data-v="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-13 4 7 2-3 7 9z"/></svg>Carte</button><button data-v="direct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg>Direct</button><button data-v="infos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Infos</button></nav>
+<script src="app.js"></script></body></html>

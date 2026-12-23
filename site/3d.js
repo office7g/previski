@@ -12,7 +12,7 @@ const S=new T.Scene,K=new T.PerspectiveCamera(38,1,.1,200);
 const h=(x,z)=>{const a=Math.max(0,Math.min(NX-1.001,(x+U)/LX*(NX-1))),b=Math.max(0,Math.min(NY-1.001,(z+W)/LY*(NY-1))),i=a|0,j=b|0,u=a-i,v=b-j,q=j*NX+i;return(H[q]*(1-u)+H[q+1]*u)*(1-v)+(H[q+NX]*(1-u)+H[q+NX+1]*u)*v};
 // relief avec les pistes peintes dessus
 const fond=document.createElement('canvas');fond.width=1500;fond.height=1869;const f=fond.getContext('2d'),tf=new T.CanvasTexture(fond);tf.anisotropy=4;
-function pistes(){f.drawImage(im,0,0,1500,1869);f.globalCompositeOperation='multiply';f.fillStyle='#aac7f0';f.fillRect(0,0,1500,1869);f.globalCompositeOperation='source-over';f.lineJoin=f.lineCap='round';for(const r of IT){if(!r.g)continue;f.globalAlpha=ok(r)?1:.3;f.strokeStyle=C[r.c];f.lineWidth=etat().open===r.i?14:4.5;for(const g of r.g){f.beginPath();g.forEach((p,i)=>f[i?'lineTo':'moveTo'](X(p[0])*1.5,Y(p[1])*1.5));f.stroke()}}f.globalAlpha=1;tf.needsUpdate=true}
+function pistes(){f.drawImage(im,0,0,1500,1869);f.globalCompositeOperation='multiply';f.fillStyle='#aac7f0';f.fillRect(0,0,1500,1869);f.globalCompositeOperation='source-over';f.lineJoin=f.lineCap='round';for(const r of IT){if(!r.g)continue;f.globalAlpha=!etat().col(r)?.12:ok(r)?1:.3;f.strokeStyle=C[r.c];f.lineWidth=etat().open===r.i?14:4.5;for(const g of r.g){f.beginPath();g.forEach((p,i)=>f[i?'lineTo':'moveTo'](X(p[0])*1.5,Y(p[1])*1.5));f.stroke()}}f.globalAlpha=1;tf.needsUpdate=true}
 const G=new T.PlaneGeometry(LX,LY,NX-1,NY-1);G.rotateX(-Math.PI/2);{const p=G.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,alt(H[i]))}
 S.add(new T.Mesh(G,new T.MeshBasicMaterial({map:tf})));
 // socle, pour que le bord du terrain ne flotte pas
@@ -45,8 +45,8 @@ let az=.35,el=.62,di=36,montre={n:true,v:true},sale=true;const visee=new T.Vecto
 const som=IT.filter(o=>o.cam).map(o=>({o,p:new T.Vector3((o.lon-6.46)/.24*LX-U,alt(o.t)+.12,Y(o.lat)/1246*LY-W)}));let pt=[];
 function dessus(){const w=boite.clientWidth,c=ov.getContext('2d'),r=ov.width/w,{h:hh}=etat(),q=new T.Vector3;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,boite.clientHeight);
 pt=som.map(s=>{q.copy(s.p).project(K);return{o:s.o,x:(q.x+1)/2*w,y:(1-q.y)/2*boite.clientHeight,e:etat().ciel(hh,s.o.i),n:etat().note(hh,s.o.i)}}).sort((a,b)=>b.n-a.n);const pris=[];c.font='600 14px Barlow,system-ui,sans-serif';c.lineWidth=2;
-for(const p of[...pt].reverse()){c.beginPath();c.arc(p.x,p.y,p.o.i===etat().open?8:5.5,0,7);c.fillStyle=!ok(p.o)?'#8b95a8':p.e==='soleil'?'#ffd21f':p.e==='nuage'?'#5c6880':'#fff';c.fill();c.strokeStyle='#0a1f44';c.stroke()}
-for(const p of pt){if(!ok(p.o)&&p.o.i!==etat().open)continue;const l=c.measureText(p.o.n).width,g=p.x+l+16>w,b=[g?p.x-l-12:p.x+9,p.y-9,l+4,18];if(b[0]<2||p.y<60||pris.some(k=>b[0]<k[0]+k[2]&&k[0]<b[0]+b[2]&&b[1]<k[1]+k[3]&&k[1]<b[1]+b[3])||pris.length>8)continue;pris.push(b);c.lineWidth=4;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(p.o.n,b[0]+2,p.y+5);c.fillStyle='#0a1f44';c.fillText(p.o.n,b[0]+2,p.y+5)}}
+for(const p of[...pt].reverse()){c.beginPath();c.arc(p.x,p.y,p.o.i===etat().mini?10:6.5,0,7);c.fillStyle=!ok(p.o)?'#8b95a8':p.e==='soleil'?'#ffd21f':p.e==='nuage'?'#5c6880':'#fff';c.fill();c.strokeStyle='#0a1f44';c.stroke()}
+for(const p of pt){if(!ok(p.o)&&p.o.i!==etat().mini)continue;const l=c.measureText(p.o.n).width,g=p.x+l+16>w,b=[g?p.x-l-12:p.x+9,p.y-9,l+4,18];if(b[0]<2||p.y<64||b[0]+b[2]>w-52&&p.y<330||pris.some(k=>b[0]<k[0]+k[2]&&k[0]<b[0]+b[2]&&b[1]<k[1]+k[3]&&k[1]<b[1]+b[3])||pris.length>8)continue;pris.push(b);p.b=b;c.lineWidth=4;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(p.o.n,b[0]+2,p.y+5);c.fillStyle='#0a1f44';c.fillText(p.o.n,b[0]+2,p.y+5)}}
 function taille(){const w=boite.clientWidth,g=boite.clientHeight,r=Math.min(devicePixelRatio||1,2);if(!w)return;R.setSize(w,g,false);ov.width=w*r;ov.height=g*r;K.aspect=w/g;K.updateProjectionMatrix();sale=true}
 function rendre(){K.position.set(visee.x+di*Math.sin(az)*Math.cos(el),visee.y+di*Math.sin(el),visee.z+di*Math.cos(az)*Math.cos(el));K.lookAt(visee);K.updateMatrixWorld();nu.visible=montre.n;ve.visible=montre.v;R.render(S,K);dessus()}
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;let vu=true,actif=true,av=0,id=0;
@@ -57,8 +57,11 @@ const D2=new Map;let ec=0,bg=0;const zoom=f=>{di=Math.max(9,Math.min(50,di*f));s
 ov.addEventListener('pointerdown',e=>{D2.set(e.pointerId,[e.clientX,e.clientY]);ov.setPointerCapture(e.pointerId);if(D2.size===1)bg=0;ec=0});
 ov.addEventListener('pointermove',e=>{const p=D2.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;bg+=Math.abs(dx)+Math.abs(dy);
 if(D2.size===2){const[a,b]=[...D2.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ec)zoom(ec/d);ec=d}else if(D2.size===1){az-=dx*.008;if(e.pointerType==='mouse')el=Math.max(.12,Math.min(1.45,el+dy*.006))}sale=true});
-const fin=e=>{const t=D2.delete(e.pointerId);if(t&&e.type==='pointerup'&&bg<8&&!D2.size){const b=ov.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,p=[...pt].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(p&&Math.hypot(p.x-x,p.y-y)<28)choisir(p.o.i)}ec=0};
+const fin=e=>{D2.delete(e.pointerId);ec=0};
+// choix au « click », jamais au relâchement : sinon le même appui touche aussi ce qui apparaît dessous
+ov.addEventListener('click',e=>{if(bg>=8)return;const b=ov.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,l=pt.find(p=>p.b&&x>=p.b[0]&&x<=p.b[0]+p.b[2]&&y>=p.b[1]-8&&y<=p.b[1]+p.b[3]+8),p=[...pt].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0],d=p?Math.hypot(p.x-x,p.y-y):99;if(d<12||(d<28&&!l))choisir(p.o.i);else if(l)choisir(l.o.i)});
+ov.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY>0?1.06:.94)}},{passive:false});
 ov.addEventListener('pointerup',fin);ov.addEventListener('pointercancel',fin);
 function maj(){const i=etat().h,z=Z&&Z.h[i]||{},n=z.n||V.n[i];let k=0;for(let a=0;a<nz;a++)for(let b=0;b<ny;b++)for(let c=0;c<nx;c++)dv[k++]=n[a][b][c]*2.55;t3.needsUpdate=true;UV=[z.u||V.u[i],z.v||V.v[i]];pistes();if(calme)souffle(.01);sale=true}
 maj();taille();souffle(.01);rendre();id=requestAnimationFrame(boucle);
-return{maj,zoom,incline(){el=el<.45?.62:el<1?1.35:.28;sale=true},bascule(k){montre[k]=!montre[k];sale=true;return montre[k]},actif(b){actif=b;ov.hidden=cv.hidden=!b;if(b)taille()}}}
+return{maj,zoom,tourne(a){az+=a;sale=true},depart(){az=.35;el=.62;di=36;sale=true},incline(){el=el<.45?.62:el<1?1.35:.28;sale=true},bascule(k){montre[k]=!montre[k];sale=true;return montre[k]},actif(b){actif=b;ov.hidden=cv.hidden=!b;if(b)taille()}}}

@@ -47,8 +47,9 @@ def load(m,run,t,vs):
     print('échec',m,t,err); return None
 P=lambda s: dt.datetime.fromisoformat(s.replace('Z','+00:00'))
 li,lar=latest(ICON),latest(ARO); ri,ra=P(li['reference_time']),P(lar['reference_time'])
-loc=now.astimezone(TZ); d0=loc.date() if loc.hour<17 else loc.date()+dt.timedelta(1)
-want=[dt.datetime.combine(d0+dt.timedelta(d),dt.time(h),TZ).astimezone(UTC) for d in (0,1) for h in range(9,18)]
+loc=now.astimezone(TZ); d0=(loc+dt.timedelta(minutes=30)).date() if (loc+dt.timedelta(minutes=30)).hour<17 else loc.date()+dt.timedelta(1)  # à 16 h 30 les remontées ferment : on passe à demain
+want=[dt.datetime.combine(d0+dt.timedelta(d),dt.time(h),TZ).astimezone(UTC) for d in (0,1) for h in range(9,17)]
+nuit=[t for k in range(1,72) if (t:=now.replace(minute=0,second=0,microsecond=0)+dt.timedelta(hours=k))<want[-1] and t not in want]  # neige qui tombe entre les heures affichées
 vi=['cloud_base','cloud_cover','sunshine_duration','shortwave_radiation','relative_humidity_2m','temperature_2m','precipitation','wind_gusts_10m']
 va=['cloud_cover_low','cloud_cover_mid','cloud_cover_high','relative_humidity_2m','temperature_2m','precipitation','wind_gusts_10m']
 def irun(t):  # dernier run contenant cette heure (les cumuls exigent t > run)
@@ -63,6 +64,7 @@ hist0=now.replace(minute=0,second=0,microsecond=0); hist=[hist0-dt.timedelta(hou
 with ThreadPoolExecutor(32) as ex:
     fi=[ex.submit(load,ICON,irun(t),t,vi) for t in want]; fa=[ex.submit(load,ARO,arun(t),t,va) for t in want]
     fh=[ex.submit(load,ICON,irun(t),t,['precipitation','temperature_2m']) for t in hist]
+    fn=[ex.submit(load,ICON,irun(t),t,['precipitation','temperature_2m']) for t in nuit]; N=[f.result() for f in fn]
     I=[f.result() for f in fi]; A=[f.result() for f in fa]; Hh=[f.result() for f in fh]
 lap=lambda T,m: T+(hs[m]-z)*.0065
 sf=lambda T: np.clip((1.5-T)/1.5,0,1)
@@ -80,11 +82,16 @@ def sun(t):
     L=np.radians(q+1.915*np.sin(g)+.02*np.sin(2*g)); e=np.radians(23.439); ra_=np.arctan2(np.cos(e)*np.sin(L),np.cos(L)); de=np.arcsin(np.sin(e)*np.sin(L))
     st=np.radians((280.46061837+360.98564736629*d+6.58)%360); h=st-ra_; f=np.radians(45.33)
     el=np.arcsin(np.sin(f)*np.sin(de)+np.cos(f)*np.cos(de)*np.cos(h)); az=np.arctan2(-np.sin(h),np.tan(de)*np.cos(f)-np.sin(f)*np.cos(h)); return el,az
+# pentes nord : la neige y reste froide ; pentes sud : elle regèle
+nord=np.concatenate([np.repeat([7*np.cos(np.radians(r['a'])) for r in runs],3),np.zeros(len(z)-3*len(runs))])
 KX=111320*np.cos(np.radians(45.33)); zd=np.maximum(alt(lo,la),z)+3; ds=np.concatenate([np.arange(60,2000,60),np.arange(2000,14000,200)])
 def lit(t):
     el,az=sun(t)
     if el<=0: return 0*z
     hz=np.max([np.arctan2(alt(lo+s*np.sin(az)/KX,la+s*np.cos(az)/111320)-zd-s*s/1.3e7*1,s) for s in ds],0); return (hz<el)*1.
+tombe={}
+for t,h in zip(nuit,N):
+    if h: tombe[t]=np.nan_to_num(h['precipitation'])*sf(lap(h['temperature_2m'],ICON))
 rows=[]; times=[]; cum=0*z
 ramp=lambda x,a,b: np.clip((x-a)/(b-a),0,1)
 for t,i,a in zip(want,I,A):
@@ -97,19 +104,20 @@ for t,i,a in zip(want,I,A):
     if a:
         l,m,h=[np.clip(a['cloud_cover_'+k]/100,0,1) for k in('low','mid','high')]; s=(1-l)*(1-.95*m)*(1-.45*h); S.append(s); B.append(.25+.75*s)
         F.append(l*ramp(a['relative_humidity_2m'],93,99.5)); T.append(lap(a['temperature_2m'],ARO)); W.append(a['wind_gusts_10m']*3.6); Pm.append(a['precipitation'])
-    S,F,T,W,Pm,B=[np.nan_to_num(np.mean(x,0)) for x in(S,F,T,W,Pm,B)]
+    S,F,T,W,Pm,B=[np.nan_to_num(np.nanmean(x,0),nan=q) for x,q in zip((S,F,T,W,Pm,B),(0,0,0,40,0,0))]
     L=lit(t); sn=Pm*sf(T)
+    for q in [q for q in tombe if q<t]: cum=cum+tombe.pop(q)
     if t>hist0: cum=cum+sn
     fresh=fr[24]*1.0+(fr[72]-fr[24])*.6+cum
     sky=(20+25*B+55*S*(.35+.65*L))*(1-.8*F)-25*ramp(Pm,.1,2)
-    snow=50+np.minimum(35,3*fresh)+10*ramp(-T,0,4)-20*ramp(T,1,6)-15*((tmx>1.5)&(T<0))*(1-ramp(fresh,2,10))-15*ramp(rain,.5,5)-12*ramp(-z,-1900,-1400)
+    snow=50+np.minimum(35,3*fresh)+10*ramp(-T,0,4)-20*ramp(T,1,6)-15*((tmx>1.5)&(T<0))*(1-ramp(fresh,2,10))-15*ramp(rain,.5,5)-12*ramp(-z,-1900,-1400)+nord
     wind=100*(1-ramp(W,30,85))-15*ramp(-T,10,20)
-    rows.append([np.clip(v,0,100) for v in(sky,snow,wind)]+[S*100,F*100,L*100,T,W,sn,B*100]); times.append(t)
+    rows.append([np.clip(v,0,100) for v in(sky,snow,wind)]+[S*100,F*100,L*100,T,W,sn,B*100,10*(Pm-sn)]); times.append(t)
 R=np.array(rows)  # heure, variable, point
-nr=len(runs); X=R[:,:,:nr*3].reshape(len(times),10,nr,3); pist=X.mean(-1); pist[:,7]=X[:,7].max(-1)
+nr=len(runs); X=R[:,:,:nr*3].reshape(len(times),11,nr,3); pist=X.mean(-1); pist[:,7]=X[:,7].max(-1)
 sm=R[:,:,nr*3:n0]; gr=R[:,:,n0:]
 f72=np.concatenate([fr[72][:nr*3].reshape(nr,3).mean(1),fr[72][nr*3:n0]]); f24=np.concatenate([fr[24][:nr*3].reshape(nr,3).mean(1),fr[24][nr*3:n0]])
-al=np.concatenate([pist,sm],2)[:,:9]
+al=np.concatenate([pist,sm],2)[:,[0,1,2,3,4,5,6,7,8,10]]  # 9 : pluie, en dixièmes de mm par heure
 out=dict(maj=now.isoformat(timespec='seconds'),icon=li['reference_time'],arome=lar['reference_time'],
  t=[t.isoformat() for t in times],v=np.rint(al).astype(int).tolist(),f72=np.rint(f72).astype(int).tolist(),f24=np.rint(f24).astype(int).tolist(),
  gx=GX,gy=GY,g=np.rint(np.stack([gr[:,3],gr[:,4],gr[:,9]],1)).astype(int).tolist())

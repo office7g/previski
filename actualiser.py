@@ -15,11 +15,13 @@ def ancien(n):
 def run(m): return json.load(urllib.request.urlopen(f'https://openmeteo.s3.amazonaws.com/data_spatial/{m}/latest.json',timeout=30))['reference_time']
 def ecrire(n,d): json.dump(d,open(f'{OUT}/{n}','w'),ensure_ascii=False,separators=(',',':'))
 def meteo():
-    d=ancien('data.json'); loc=now.astimezone(ZoneInfo('Europe/Paris')); jour=(loc.date()+dt.timedelta(loc.hour>=17)).isoformat()
-    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour
+    d=ancien('data.json'); loc=now.astimezone(ZoneInfo('Europe/Paris')); jour=(loc.date()+dt.timedelta((loc+dt.timedelta(minutes=30)).hour>=17)).isoformat()
+    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour or len(d['v'][0])<10
     except Exception as e: print('modèles illisibles :',e); neuf=not d
     if neuf:
-        if subprocess.run([sys.executable,H+'/forecast.py',OUT],timeout=240).returncode==0 and os.path.exists(OUT+'/data.json'): return
+        try:
+            if subprocess.run([sys.executable,H+'/forecast.py',OUT],timeout=240).returncode==0 and os.path.exists(OUT+'/data.json'): return
+        except subprocess.TimeoutExpired: print('calcul météo trop long')
         print('calcul météo en échec, on garde la version en ligne')
         if not d: sys.exit('aucune prévision disponible')
     from match import etat
