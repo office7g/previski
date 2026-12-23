@@ -61,7 +61,7 @@ try:
     try:
         from stations import toutes as stations
         m['mf']=stations()
-    except Exception as e: print('stations Météo-France en échec :',repr(e)[:200]); m['mf']=[]
+    except Exception as e: print('stations Météo-France en échec :',repr(e)[:700]); m['mf']=[]
     ecrire('mesures.json',m); print(len(m['vent']),'stations de vent,',len(m['neige']),'bulletins neige,',len(m['mf']),'stations Météo-France')
 except Exception as e: print('mesures en échec :',repr(e)[:200]); ecrire('mesures.json',{'vent':[],'neige':[]})
 try: webcam()
