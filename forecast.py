@@ -4,7 +4,7 @@ Usage : pip install omfiles fsspec s3fs numpy pillow ; python forecast.py [dossi
 import numpy as np, fsspec, json, sys, os, datetime as dt, urllib.request
 from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor
-from omfiles import OmFileReader
+from distant import ouvre
 from dem import alt, D
 H=os.path.dirname(os.path.abspath(__file__)); OUT=sys.argv[1] if len(sys.argv)>1 else H+'/site'
 UTC=dt.timezone.utc; TZ=ZoneInfo('Europe/Paris'); now=dt.datetime.now(UTC)
@@ -34,7 +34,7 @@ class Grid:
         i,j,a,b=s.i,s.j,s.a,s.b
         return A[j,i]*(1-a)*(1-b)+A[j,i+1]*a*(1-b)+A[j+1,i]*(1-a)*b+A[j+1,i+1]*a*b
 G={m:Grid(m) for m in (ICON,ARO)}
-OP=lambda p: OmFileReader.from_fsspec(FS,'openmeteo/'+p)
+OP=lambda p: ouvre(FS,'openmeteo/'+p)
 hs={}
 for m in G:
     g=G[m]; hs[m]=g.interp(OP(f'data/{m}/static/HSURF.om')[g.j0:g.j1,g.i0:g.i1].astype(float))

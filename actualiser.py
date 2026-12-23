@@ -27,6 +27,15 @@ def meteo():
     except Exception as x: print('ouvertures illisibles :',x); e=None
     if e: d['o']=e; d['om']=now.isoformat(timespec='seconds')
     ecrire('data.json',d); print('météo inchangée, ouvertures', 'relues' if e else 'gardées')
+def volume():
+    from volume import M,ecrit
+    t=json.load(open(OUT+'/data.json'))['t']; v=ancien('volume.json')
+    try: neuf=not v or v['t']!=t or v['run']!=run(M)
+    except Exception as e: print('volume, run illisible :',e); neuf=False
+    if neuf:
+        try: v=ecrit(t,OUT+'/volume.json')[0]; print('volume 3D recalculé, run',v['run'])
+        except Exception as e: print('volume 3D en échec :',repr(e)[:200])
+    if v and v['t']==t: ecrire('volume.json',v)
 def webcam():
     from webcams import toutes,LIEU; import lire_webcams as l
     d=ancien('webcams.json') or {'c':[]}; vu={x['n']:x for x in d['c']}; C=toutes(); garde=[]; lire=[]
@@ -44,6 +53,7 @@ def webcam():
     n['c']+=[x for x in garde if x['n'] not in faits]+[vu[LIEU[c[0]][0]] for c in lire if c[0] not in L and LIEU[c[0]][0] in vu]
     ordre=[v[0] for v in LIEU.values()]; n['c'].sort(key=lambda x:ordre.index(x['n'])); ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
 meteo()
+volume()
 try:
     from mesures import toutes as mesurer
     m=mesurer(); a=ancien('mesures.json') or {}
@@ -52,3 +62,7 @@ except Exception as e: print('mesures en échec :',repr(e)[:200]); ecrire('mesur
 try: webcam()
 except Exception as e:
     print('webcams en échec :',repr(e)[:200]); ecrire('webcams.json',ancien('webcams.json') or {'par':'','c':[]})
+try:
+    from assimile import passe
+    passe(OUT,now)
+except Exception as e: print('correction 3D en échec :',repr(e)[:200]); ecrire('ciel3d.json',{'h':{}})

@@ -1,0 +1,64 @@
+// Carte 3D : relief, nuages en volume et vent. Prévision par altitude corrigée par les webcams (volume.json + ciel3d.json).
+import * as T from './three.js';
+T.ColorManagement.enabled=false;
+const LX=18.8,LY=23.38,EX=1.7,NX=160,NY=200,U=LX/2,W=LY/2; // km ; hauteurs exagérées 1,7 fois
+const alt=m=>(m-1200)/1000*EX;
+export async function carte3d(boite,{D,V,Z,IT,etat,choisir,X,Y,C,ok}){
+const B=await fetch('relief3d.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),H=new Uint16Array(B);
+const im=await new Promise((o,n)=>{const i=new Image;i.onload=()=>o(i);i.onerror=n;i.src='relief.jpg'});
+const R=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});R.outputColorSpace=T.LinearSRGBColorSpace;R.setPixelRatio(Math.min(devicePixelRatio||1,1.6));R.setClearColor(0xbcd5f5);
+const cv=R.domElement,ov=document.createElement('canvas');cv.className='gl';ov.className='gl';cv.setAttribute('aria-hidden','true');ov.setAttribute('role','img');ov.setAttribute('aria-label','Carte en relief des nuages et du vent. Les sommets sont aussi dans le classement.');boite.append(cv,ov);
+const S=new T.Scene,K=new T.PerspectiveCamera(38,1,.1,200);
+const h=(x,z)=>{const a=Math.max(0,Math.min(NX-1.001,(x+U)/LX*(NX-1))),b=Math.max(0,Math.min(NY-1.001,(z+W)/LY*(NY-1))),i=a|0,j=b|0,u=a-i,v=b-j,q=j*NX+i;return(H[q]*(1-u)+H[q+1]*u)*(1-v)+(H[q+NX]*(1-u)+H[q+NX+1]*u)*v};
+// relief avec les pistes peintes dessus
+const fond=document.createElement('canvas');fond.width=1500;fond.height=1869;const f=fond.getContext('2d'),tf=new T.CanvasTexture(fond);tf.anisotropy=4;
+function pistes(){f.drawImage(im,0,0,1500,1869);f.globalCompositeOperation='multiply';f.fillStyle='#aac7f0';f.fillRect(0,0,1500,1869);f.globalCompositeOperation='source-over';f.lineJoin=f.lineCap='round';for(const r of IT){if(!r.g)continue;f.globalAlpha=ok(r)?1:.3;f.strokeStyle=C[r.c];f.lineWidth=etat().open===r.i?14:4.5;for(const g of r.g){f.beginPath();g.forEach((p,i)=>f[i?'lineTo':'moveTo'](X(p[0])*1.5,Y(p[1])*1.5));f.stroke()}}f.globalAlpha=1;tf.needsUpdate=true}
+const G=new T.PlaneGeometry(LX,LY,NX-1,NY-1);G.rotateX(-Math.PI/2);{const p=G.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,alt(H[i]))}
+S.add(new T.Mesh(G,new T.MeshBasicMaterial({map:tf})));
+// socle, pour que le bord du terrain ne flotte pas
+{const b=[],s=(i,j,k,l)=>{const p=(a,c)=>[(a/(NX-1)-.5)*LX,alt(H[c*NX+a]),(c/(NY-1)-.5)*LY],q=p(i,j),r=p(k,l),y=-1.6;b.push(...q,q[0],y,q[2],...r,...r,q[0],y,q[2],r[0],y,r[2])};
+for(let i=0;i<NX-1;i++){s(i,0,i+1,0);s(i,NY-1,i+1,NY-1)}for(let j=0;j<NY-1;j++){s(0,j,0,j+1);s(NX-1,j,NX-1,j+1)}
+const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(b,3));S.add(new T.Mesh(g,new T.MeshBasicMaterial({color:0x1d3d73,side:T.DoubleSide})))}
+// nuages : on avance le long de chaque rayon dans le volume, en s'arrêtant au relief
+const nx=V.nx,ny=V.ny,nz=V.z.length,z0=V.z[0],z1=V.z[nz-1],dv=new Uint8Array(nx*ny*nz),t3=new T.Data3DTexture(dv,nx,ny,nz);t3.format=T.RedFormat;t3.type=T.UnsignedByteType;t3.minFilter=t3.magFilter=T.LinearFilter;t3.unpackAlignment=1;
+const hf=new Uint16Array(NX*NY);for(let i=0;i<hf.length;i++)hf[i]=T.DataUtils.toHalfFloat(alt(H[i]));const th=new T.DataTexture(hf,NX,NY,T.RedFormat,T.HalfFloatType);th.minFilter=th.magFilter=T.LinearFilter;th.needsUpdate=true;
+const y0=alt(z0-300),y1=alt(z1),nu=new T.Mesh(new T.BoxGeometry(LX,y1-y0,LY),new T.ShaderMaterial({glslVersion:T.GLSL3,side:T.BackSide,transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+uniforms:{n:{value:t3},r:{value:th},a:{value:new T.Vector3(-U,y0,-W)},b:{value:new T.Vector3(U,y1,W)},g:{value:new T.Vector2(alt(z0),y1)},d:{value:0}},
+vertexShader:'out vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+fragmentShader:`precision highp float;precision highp sampler3D;in vec3 p;out vec4 o;uniform sampler3D n;uniform sampler2D r;uniform vec3 a,b;uniform vec2 g;uniform float d;
+float q(vec3 v){v=fract(v*.1031);v+=dot(v,v.zyx+31.32);return fract((v.x+v.y)*v.z);}
+float s(vec3 v){vec3 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(mix(q(i),q(i+vec3(1,0,0)),f.x),mix(q(i+vec3(0,1,0)),q(i+vec3(1,1,0)),f.x),f.y),mix(mix(q(i+vec3(0,0,1)),q(i+vec3(1,0,1)),f.x),mix(q(i+vec3(0,1,1)),q(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float N(vec3 v){vec3 u=(v-a)/(b-a);return texture(n,vec3(u.x,1.-u.z,clamp((v.y-g.x)/(g.y-g.x),0.,1.))).r;}
+void main(){vec3 c=cameraPosition,v=normalize(p-c),t1=(a-c)/v,t2=(b-c)/v,lo=min(t1,t2),hi=max(t1,t2);float e=max(max(lo.x,max(lo.y,lo.z)),0.),x=min(hi.x,min(hi.y,hi.z)),k=(x-e)/56.;if(k<=0.)discard;
+float t=e+k*q(vec3(gl_FragCoord.xy,1.)),A=0.;vec3 L=vec3(0);
+for(int i=0;i<56;i++){vec3 w=c+v*t;if(w.y<texture(r,vec2((w.x-a.x)/(b.x-a.x),(w.z-a.z)/(b.z-a.z))).r)break;
+float m=N(w);if(m>.08){float z=s(w*1.1+vec3(d,0,0))*.6+s(w*2.7+vec3(d*1.6,3.,0))*.4;m=smoothstep(.34,.62,m+(z-.5)*.8);
+if(m>.01){float j=1.-exp(-m*k*6.),l=(1.-smoothstep(.15,.9,N(w+vec3(0,.3,0))))*.55+clamp((z-.3)*1.3,0.,.45);L+=(1.-A)*j*mix(vec3(.66,.73,.84),vec3(1.),l);A+=(1.-A)*j;if(A>.97)break;}}t+=k;}
+o=vec4(L,A)*.93;}`}));nu.renderOrder=2;S.add(nu);
+// vent : filets qui suivent le vent à leur altitude
+const NP=420,P=[],pg=new T.BufferGeometry,pa=new Float32Array(NP*6);pg.setAttribute('position',new T.BufferAttribute(pa,3));const ve=new T.LineSegments(pg,new T.LineBasicMaterial({color:0x04184a}));ve.frustumCulled=false;ve.renderOrder=3;S.add(ve);
+let UV;const vent=(x,z,m)=>{const a=(x+U)/LX*(nx-1),b=(W-z)/LY*(ny-1),c=Math.max(0,Math.min(nz-1,Math.round((m-z0)/(V.z[1]-z0)))),i=Math.max(0,Math.min(nx-1,Math.round(a))),j=Math.max(0,Math.min(ny-1,Math.round(b)));return[UV[0][c][j][i],UV[1][c][j][i]]};
+const naitre=p=>{p.x=(Math.random()-.5)*LX;p.z=(Math.random()-.5)*LY;p.h=60+Math.random()*350;p.v=1+Math.random()*4};for(let i=0;i<NP;i++){const p={};naitre(p);P.push(p)}
+function souffle(dt){for(let i=0;i<NP;i++){const p=P[i],m=h(p.x,p.z)+p.h,[u,v]=vent(p.x,p.z,m);p.v-=dt;p.x+=u*dt*.045;p.z-=v*dt*.045;if(p.v<0||Math.abs(p.x)>U||Math.abs(p.z)>W)naitre(p);const y=alt(m),l=.03;pa.set([p.x,y,p.z,p.x-u*l,alt(h(p.x-u*l,p.z+v*l)+p.h),p.z+v*l],i*6)}pg.attributes.position.needsUpdate=true}
+// vue
+let az=.35,el=.62,di=36,montre={n:true,v:true},sale=true;const visee=new T.Vector3(0,.4,1);
+const som=IT.filter(o=>o.cam).map(o=>({o,p:new T.Vector3((o.lon-6.46)/.24*LX-U,alt(o.t)+.12,Y(o.lat)/1246*LY-W)}));let pt=[];
+function dessus(){const w=boite.clientWidth,c=ov.getContext('2d'),r=ov.width/w,{h:hh}=etat(),q=new T.Vector3;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,boite.clientHeight);
+pt=som.map(s=>{q.copy(s.p).project(K);return{o:s.o,x:(q.x+1)/2*w,y:(1-q.y)/2*boite.clientHeight,e:etat().ciel(hh,s.o.i),n:etat().note(hh,s.o.i)}}).sort((a,b)=>b.n-a.n);const pris=[];c.font='600 14px Barlow,system-ui,sans-serif';c.lineWidth=2;
+for(const p of[...pt].reverse()){c.beginPath();c.arc(p.x,p.y,p.o.i===etat().open?8:5.5,0,7);c.fillStyle=!ok(p.o)?'#8b95a8':p.e==='soleil'?'#ffd21f':p.e==='nuage'?'#5c6880':'#fff';c.fill();c.strokeStyle='#0a1f44';c.stroke()}
+for(const p of pt){if(!ok(p.o)&&p.o.i!==etat().open)continue;const l=c.measureText(p.o.n).width,g=p.x+l+16>w,b=[g?p.x-l-12:p.x+9,p.y-9,l+4,18];if(b[0]<2||p.y<60||pris.some(k=>b[0]<k[0]+k[2]&&k[0]<b[0]+b[2]&&b[1]<k[1]+k[3]&&k[1]<b[1]+b[3])||pris.length>8)continue;pris.push(b);c.lineWidth=4;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(p.o.n,b[0]+2,p.y+5);c.fillStyle='#0a1f44';c.fillText(p.o.n,b[0]+2,p.y+5)}}
+function taille(){const w=boite.clientWidth,g=boite.clientHeight,r=Math.min(devicePixelRatio||1,2);if(!w)return;R.setSize(w,g,false);ov.width=w*r;ov.height=g*r;K.aspect=w/g;K.updateProjectionMatrix();sale=true}
+function rendre(){K.position.set(visee.x+di*Math.sin(az)*Math.cos(el),visee.y+di*Math.sin(el),visee.z+di*Math.cos(az)*Math.cos(el));K.lookAt(visee);K.updateMatrixWorld();nu.visible=montre.n;ve.visible=montre.v;R.render(S,K);dessus()}
+const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;let vu=true,actif=true,av=0,id=0;
+function boucle(t){id=requestAnimationFrame(boucle);if(!vu||!actif||document.hidden||t-av<32)return;const dt=Math.min(.1,(t-av)/1000);av=t;if(!calme&&montre.v){souffle(dt);nu.material.uniforms.d.value+=dt*.02;sale=true}if(sale){sale=false;rendre()}}
+new IntersectionObserver(e=>{vu=e[0].isIntersecting}).observe(boite);new ResizeObserver(taille).observe(boite);
+// gestes : un doigt tourne (le défilement vertical reste à la page), deux doigts zooment
+const D2=new Map;let ec=0,bg=0;const zoom=f=>{di=Math.max(9,Math.min(50,di*f));sale=true};
+ov.addEventListener('pointerdown',e=>{D2.set(e.pointerId,[e.clientX,e.clientY]);ov.setPointerCapture(e.pointerId);if(D2.size===1)bg=0;ec=0});
+ov.addEventListener('pointermove',e=>{const p=D2.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;bg+=Math.abs(dx)+Math.abs(dy);
+if(D2.size===2){const[a,b]=[...D2.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ec)zoom(ec/d);ec=d}else if(D2.size===1){az-=dx*.008;if(e.pointerType==='mouse')el=Math.max(.12,Math.min(1.45,el+dy*.006))}sale=true});
+const fin=e=>{const t=D2.delete(e.pointerId);if(t&&e.type==='pointerup'&&bg<8&&!D2.size){const b=ov.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,p=[...pt].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(p&&Math.hypot(p.x-x,p.y-y)<28)choisir(p.o.i)}ec=0};
+ov.addEventListener('pointerup',fin);ov.addEventListener('pointercancel',fin);
+function maj(){const i=etat().h,z=Z&&Z.h[i]||{},n=z.n||V.n[i];let k=0;for(let a=0;a<nz;a++)for(let b=0;b<ny;b++)for(let c=0;c<nx;c++)dv[k++]=n[a][b][c]*2.55;t3.needsUpdate=true;UV=[z.u||V.u[i],z.v||V.v[i]];pistes();if(calme)souffle(.01);sale=true}
+maj();taille();souffle(.01);rendre();id=requestAnimationFrame(boucle);
+return{maj,zoom,incline(){el=el<.45?.62:el<1?1.35:.28;sale=true},bascule(k){montre[k]=!montre[k];sale=true;return montre[k]},actif(b){actif=b;ov.hidden=cv.hidden=!b;if(b)taille()}}}

@@ -4,3 +4,5 @@ webcams/
 __pycache__/
 *.parquet
 site/mesures.json
+site/volume.json
+site/ciel3d.json
