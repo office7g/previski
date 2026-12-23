@@ -2,7 +2,7 @@
 Clé gratuite de portail-api.meteofrance.fr, lue dans METEOFRANCE_API_KEY (secret GitHub), jamais affichée."""
 import base64,csv,datetime as dt,io,json,os,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
-B='https://public-api.meteofrance.fr/public/DPObs/v1/'; BOITE=(6.30,45.12,6.95,45.52); MAX=14
+B='https://public-api.meteofrance.fr/public/DPObs/v2/'; BOITE=(6.30,45.12,6.95,45.52); MAX=14
 CLE=os.environ.get('METEOFRANCE_API_KEY','').strip(); _t={}
 def jeton():  # l'identifiant d'application du portail donne un jeton valable une heure
     r=urllib.request.Request('https://portail-api.meteofrance.fr/token',b'grant_type=client_credentials',{'Authorization':'Basic '+CLE.removeprefix('Basic ').strip()})
@@ -16,7 +16,12 @@ def get(u):
         except urllib.error.URLError as x: e.append(f'{n} {x.reason}')
     raise RuntimeError(f'{diagnostic()} | '+' | '.join(e) if not _t else e[0])
 def liste():
-    s=get('liste-stations'); r=[{k.strip().lower():v for k,v in x.items() if k} for x in csv.DictReader(io.StringIO(s),delimiter=';')]; o=[]
+    for u in ('liste-stations','liste-stations-obs','stations'):  # le nom a changé entre les versions de l'API
+        try: s=get(u); break
+        except Exception as e: err=e; print('liste',u,':',str(e)[-220:])
+    else: raise err
+    if ';' not in s[:300]: print('liste inattendue :',s[:300])
+    r=[{k.strip().lower():v for k,v in x.items() if k} for x in csv.DictReader(io.StringIO(s),delimiter=';')]; o=[]
     for x in r:
         try: lo,la,al=float(x['longitude']),float(x['latitude']),float(x['altitude'])
         except (KeyError,ValueError,TypeError): continue
@@ -25,9 +30,9 @@ def liste():
 def mesure(x):
     for p in ('infrahoraire-6m','horaire'):
         try: d=json.loads(get(f'station/{p}?id_station={x["id"]}&format=json'))
-        except Exception as e: print('station',x['n'],p,repr(e)[:90]); continue
+        except Exception as e: print('station',x['n'],p,repr(e)[:260]); continue
         d=d[-1] if isinstance(d,list) and d else d
-        if not d or d.get('t') is None: continue
+        if not d or d.get('t') is None: print('station sans température',x['n'],p,sorted(d)[:40] if isinstance(d,dict) else type(d)); continue
         t=dt.datetime.fromisoformat(d['validity_time'].replace('Z','+00:00'))
         if (dt.datetime.now(dt.timezone.utc)-t).total_seconds()>7200: print('station muette',x['n'],t); return None
         km=lambda *k: next((round(d[q]*3.6) for q in k if d.get(q) is not None),None); f=lambda k,g: None if d.get(k) is None else round(d[k]*g)
