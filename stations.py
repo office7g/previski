@@ -1,6 +1,6 @@
 """Stations Météo-France autour des 3 Vallées (température, humidité, vent, neige au sol), via l'API d'observation.
 Clé gratuite de portail-api.meteofrance.fr, lue dans METEOFRANCE_API_KEY (secret GitHub), jamais affichée."""
-import csv,datetime as dt,io,json,os,urllib.request,urllib.error
+import base64,csv,datetime as dt,io,json,os,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
 B='https://public-api.meteofrance.fr/public/DPObs/v1/'; BOITE=(6.30,45.12,6.95,45.52); MAX=14
 CLE=os.environ.get('METEOFRANCE_API_KEY','').strip(); _t={}
@@ -10,11 +10,11 @@ def jeton():  # l'identifiant d'application du portail donne un jeton valable un
 MODES={'clé API':lambda:{'apikey':CLE},'jeton':lambda:{'Authorization':'Bearer '+CLE.removeprefix('Bearer ').strip()},'identifiant':lambda:{'Authorization':'Bearer '+jeton()}}
 def get(u):
     e=[]
-    for n,f in ([('',lambda:_t['t'])] if _t else MODES.items()):
+    for n,f in ([('',lambda:_t['t'])] if _t else [m for m in MODES.items() if m[0]!='identifiant' or CLE.count('.')!=2]):
         try: t=f(); d=urllib.request.urlopen(urllib.request.Request(B+u,headers={**t,'Accept':'*/*'}),timeout=25).read().decode('utf-8','replace'); _t['t']=t; return d
         except urllib.error.HTTPError as x: e.append(f"{n} {x.code} {x.read()[:160].decode('utf-8','replace')}")
         except urllib.error.URLError as x: e.append(f'{n} {x.reason}')
-    raise RuntimeError(' | '.join(e))
+    raise RuntimeError(f'{diagnostic()} | '+' | '.join(e) if not _t else e[0])
 def liste():
     s=get('liste-stations'); r=[{k.strip().lower():v for k,v in x.items() if k} for x in csv.DictReader(io.StringIO(s),delimiter=';')]; o=[]
     for x in r:
@@ -34,8 +34,12 @@ def mesure(x):
         return {**x,'n':nom(x['n']),'t':t.isoformat(),'T':round(d['t']-273.15,1),'hum':d.get('u'),'moy':km('ff'),'raf':km('fxi10','raf10','fxi'),'neige':f('sss',100)}
 def nom(n):
     n=n.replace('_',' ').title(); return n.replace('-Nivose','').replace(' Nivose','').replace(' Sapc','').replace('Bellecote','Bellecôte')
+def diagnostic():  # rien de secret : type, expiration et noms des API abonnées
+    if CLE.count('.')!=2: return 'pas une clé API du portail'
+    try: p=json.loads(base64.urlsafe_b64decode(CLE.split('.')[1]+'==='))
+    except Exception: return 'clé tronquée ou mal collée'
+    return dict(expire=p.get('exp') and dt.datetime.fromtimestamp(p['exp'],dt.timezone.utc).isoformat(),api=[x.get('context') for x in p.get('subscribedAPIs',[])],type=p.get('token_type') or p.get('keytype'))
 def toutes():
-    if CLE: print('forme de la clé :','JWT' if CLE.startswith('eyJ') and CLE.count('.')==2 else 'autre','; espaces ou guillemets dedans' if any(c in CLE for c in ' \n"') else '')
     if not CLE: print('stations Météo-France : pas de clé'); return []
     L=liste(); print('stations Météo-France du secteur :',[(x['n'],x['alt']) for x in L])
     with ThreadPoolExecutor(5) as ex: return [m for m in ex.map(mesure,L) if m]
