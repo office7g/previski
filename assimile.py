@@ -74,17 +74,20 @@ def passe(OUT,now=None):
         VT=np.array([[x['lon'],x['lat'],x['alt']] for x in tp],float); KT=poids(P,VT,np.full(len(tp),.5),12.,500.); tt=max(T(x['t']) for x in tp)
         pt=corr(VT,P,4.,300.)+1e-12; pt/=pt.sum(1,keepdims=True)
     lim=limite(cams); out['clair']=lim
+    from dem import alt
+    sol=alt(G[:,0],G[:,1]).reshape(len(C.z),v['ny'],v['nx'])<G[:,2].reshape(len(C.z),v['ny'],v['nx']); profil=lambda A:[round(float(a[s].mean())*100) if s.any() else 0 for a,s in zip(A,sol)]; out['z']=v['z']
     EXPO=np.concatenate([np.tile([.9,.6,.4],nr),np.full(ns,1.2)])
     decroit=lambda e: 0 if e<-35 else float(np.exp(-max(0,e-20)/75)) if e<=200 else 0
     for h,t in enumerate(d['t']):
         k=decroit((T(t)-t0).total_seconds()/60) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
+        r['p']=profil(A)  # part de nuage par altitude, pour la coupe
         if k:
-            inn=val-C.lit(A,Q); N=np.clip(A+k*(KG@inn).reshape(A.shape),0,1); r['n']=np.rint(N*100).astype(int).tolist()
+            inn=val-C.lit(A,Q); N=np.clip(A+k*(KG@inn).reshape(A.shape),0,1); r['n']=np.rint(N*100).astype(int).tolist(); r['p']=profil(N)
             # loin des webcams, le modèle à 1 km reste la base ; plus une webcam renseigne le point, plus l'analyse 3D l'emporte
             f0=etale(B[4]/100)
-            conf=np.minimum(1,corr(P,Q,LH,LZ).max(1)); an=np.clip(C.lit(A,P)+KP@inn,0,1); F=np.clip(f0+k*conf*(an-f0),0,1); S=etale(B[3]/100); c1=C.clarte(N,P)
+            conf=np.minimum(1,corr(P,Q,LH,LZ).max(1)); an=np.clip(C.lit(A,P)+KP@inn,0,1); F=np.clip(f0+k*conf*(an-f0),0,1); r['C']=np.rint(moy(k*conf)*100).astype(int).tolist(); S=etale(B[3]/100); c1=C.clarte(N,P)
             S=np.clip(np.minimum(S+k*(KS@(os_-vs@S)),1.1-F),0,1); r['F']=np.rint(moy(F)*100).astype(int).tolist(); r['S']=np.rint(moy(S)*100).astype(int).tolist()
             # au-dessus de la mer de nuages : air clair ici, lumière qui passe, nuage dense plus bas
             bas=np.max([C.lit(N,P-[0,0,q]) for q in(200,350,500,700)],0); r['M']=[int(i) for i in np.where(moy(((F<.35)&(c1>.55)&(bas>.55)).astype(float))>.6)[0]]

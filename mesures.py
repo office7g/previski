@@ -11,6 +11,9 @@ def vent(i):
     try:
         d=json.loads(get(f'https://api.openwindmap.org/v1/live-with-meta/{i}'))['data']; m,o=d['measurements'],d['location']; t=dt.datetime.fromisoformat(m['date'].replace('Z','+00:00'))
         if (dt.datetime.now(dt.timezone.utc)-t).total_seconds()>3600 or m['wind_speed_avg'] is None or m['wind_speed_max'] is None: print('station muette',i,t); return None
+        # capteur pris par le givre : il affiche zéro pendant des heures (Col de la Loze, du 20 au 23/12/2026)
+        d0=(t-dt.timedelta(hours=3)).strftime('%Y-%m-%dT%H:%M:%SZ'); a=json.loads(get(f'https://api.openwindmap.org/v1/archive/{i}?start={d0}&stop={(t+dt.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")}')); k=a['legend'].index('wind_speed_max'); r=[x[k] for x in a['data'] if x[k] is not None]
+        if len(r)>=6 and sum(x<1 for x in r)>.6*len(r): print('capteur bloqué à zéro, ignoré :',VENT[i][0]); return None
         n,a=VENT[i]; return dict(n=n,lon=o['longitude'],lat=o['latitude'],alt=a or round(float(alt(o['longitude'],o['latitude']))),t=t.isoformat(),moy=round(m['wind_speed_avg']),raf=round(m['wind_speed_max']))
     except Exception as e: print('station en échec',i,repr(e)[:150]); return None
 def neige(kv):

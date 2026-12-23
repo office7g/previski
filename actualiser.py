@@ -16,7 +16,7 @@ def run(m): return json.load(urllib.request.urlopen(f'https://openmeteo.s3.amazo
 def ecrire(n,d): json.dump(d,open(f'{OUT}/{n}','w'),ensure_ascii=False,separators=(',',':'))
 def meteo():
     d=ancien('data.json'); loc=now.astimezone(ZoneInfo('Europe/Paris')); l2=loc+dt.timedelta(minutes=30); jour=(l2.date() if l2.hour<17 else loc.date()+dt.timedelta(1)).isoformat()  # même règle que forecast.py
-    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour or len(d['v'][0])<10 or 'av' not in d
+    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour or len(d['v'][0])<11
     except Exception as e: print('modèles illisibles :',e); neuf=not d
     if neuf:
         try:
@@ -73,6 +73,10 @@ try:
     from assimile import passe
     passe(OUT,now)
 except Exception as e: print('correction 3D en échec :',repr(e)[:200]); a=ancien('ciel3d.json') or {}; ecrire('ciel3d.json',a if a.get('t')==json.load(open(OUT+'/data.json'))['t'] else {'h':{}})
+try:
+    from historique import note
+    note(OUT,now)
+except Exception as e: print('historique en échec :',repr(e)[:200])
 # numéro de version : la page et l'appli hors ligne ne mélangent jamais deux versions du code
 code=['index.html','app.js','3d.js','sw.js']; V=hashlib.sha256(b''.join(open(f'{OUT}/{n}','rb').read() for n in code)).hexdigest()[:10]
 for n in code:
