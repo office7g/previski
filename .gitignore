@@ -3,3 +3,4 @@ site/webcams.json
 webcams/
 __pycache__/
 *.parquet
+site/mesures.json

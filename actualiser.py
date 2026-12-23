@@ -44,6 +44,11 @@ def webcam():
     n['c']+=[x for x in garde if x['n'] not in faits]+[vu[LIEU[c[0]][0]] for c in lire if c[0] not in L and LIEU[c[0]][0] in vu]
     ordre=[v[0] for v in LIEU.values()]; n['c'].sort(key=lambda x:ordre.index(x['n'])); ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
 meteo()
+try:
+    from mesures import toutes as mesurer
+    m=mesurer(); a=ancien('mesures.json') or {}
+    m['neige']=m['neige'] or a.get('neige',[]); ecrire('mesures.json',m); print(len(m['vent']),'stations de vent,',len(m['neige']),'bulletins neige')
+except Exception as e: print('mesures en échec :',repr(e)[:200]); ecrire('mesures.json',{'vent':[],'neige':[]})
 try: webcam()
 except Exception as e:
     print('webcams en échec :',repr(e)[:200]); ecrire('webcams.json',ancien('webcams.json') or {'par':'','c':[]})
