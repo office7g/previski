@@ -49,21 +49,24 @@ section.plan{background:var(--soft);padding:32px max(16px,4vw)}.plan>div,footer>
 .pl em{font-style:normal;color:var(--mut);font-size:14px;display:block}.pl .m{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.pl .m i{display:block;height:100%;background:var(--sun)}
 footer{padding:28px max(16px,4vw) 48px}footer p{max-width:70ch;margin-top:10px}
 #old{background:var(--sun);color:#0a1f44;padding:10px max(16px,4vw);font-weight:600}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.l{align-self:start}#map{max-height:calc(100vh - 44px);width:auto;max-width:100%;margin:auto}}
+.two{max-width:1320px;margin:auto;display:grid}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.l{align-self:start}#map{max-height:calc(100vh - 44px);width:auto;max-width:100%;margin:auto}}
 </style></head><body>
 <header><h1 id="ti">Où skier dans les 3 Vallées</h1><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><small id="maj"></small></header>
 <div id="old" hidden></div>
 <div id="hours" role="group" aria-label="Heure"></div>
 <main><div class="l"><div id="map"><img src="relief.jpg" alt=""><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="img" aria-label="Carte des pistes et des sommets"></svg></div>
-<p class="key">Jaune : soleil prévu. Gris : nuages, plus épais quand la piste est dedans. Touche un sommet pour le détail.</p>
-<section id="cam" hidden><h2>Vu sur les webcams</h2><div id="cams"></div><p id="camp"></p></section>
-<section id="mes" hidden><h2>Mesuré sur place</h2><div id="mesl"></div><p>Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct : <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a> et <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>, sur Holfuy.</p></section></div>
+<p class="key">Jaune : soleil prévu. Gris : nuages, plus épais quand la piste est dedans. Touche un sommet pour le détail.</p></div>
 <div id="side"><h2 id="lt">Le classement</h2>
 <div class="seg" id="mode" role="group" aria-label="Priorité"></div>
 <div class="seg" id="kind" role="group" aria-label="Type"></div>
 <div class="fil"><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher"><select id="sec" aria-label="Vallée"></select><select id="col" aria-label="Couleur"><option value="">Toutes couleurs</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select></div>
 <label class="ck" id="okl" hidden><input id="ok" type="checkbox" checked> Masquer ce qui est fermé</label>
 <ol id="ls"></ol><button id="more">Voir plus</button></div></main>
+<div class="two">
+<section id="cam" hidden><h2>Vu sur les webcams</h2><div id="cams"></div><p id="camp"></p></section>
+<section id="mes" hidden><h2>Mesuré sur place</h2><div id="mesl"></div><p>Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct : <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a> et <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>, sur Holfuy.</p></section>
+</div>
 <section class="plan"><div><h2>Où aller, heure par heure</h2><p id="ph"></p><div id="pl"></div></div></section>
 <footer><div><h2>Avant de partir</h2>
 <p><span id="om">L'ouverture des pistes n'a pas pu être lue cette fois.</span> Une piste peut fermer entre-temps : vérifie sur <a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening">l'état officiel des pistes et remontées</a>. Le classement ne tient pas compte du risque d'avalanche.</p>
@@ -131,7 +134,7 @@ const wr=x=>Math.max(0,Math.min(1,(x-30)/55));
 function mes(m){if(!m)return;M=m;const now=Date.now(),vs=m.vent.filter(x=>now-new Date(x.t)<54e5),ne=m.neige;if(!vs.length&&!ne.length)return;
 for(const o of IT){const z=o.cam?o.t:(o.t+o.b)/2,k=vs.filter(x=>dist(x,o)<2.5&&Math.abs(x.alt-z)<350).sort((a,b)=>dist(a,o)-dist(b,o))[0];if(!k)continue;o.v=k;
 D.t.forEach((t,h)=>{const e=(new Date(t)-new Date(k.t))/6e4;if(e<-30||e>75)return;const V=D.v[h],w=V[7][o.i],n=Math.round((w+k.raf)/2);V[2][o.i]=Math.max(0,Math.min(100,Math.round(V[2][o.i]+100*(wr(w)-wr(n)))));V[7][o.i]=n})}
-$('mes').hidden=false;$('mesl').innerHTML=vs.map(x=>`<div><strong>${E(x.n)}, ${Math.round(x.alt)} m</strong><span>${pf(x.t,{hour:'2-digit',minute:'2-digit'})}</span><em>Vent moyen ${Math.round(x.moy)} km/h, rafales ${Math.round(x.raf)} km/h</em></div>`).join('')+ne.map(x=>`<div><strong>Neige à ${E(x.s)}</strong><span>${E((x.maj||'').slice(0,5))}</span><em>${x.l.map(l=>`${E(l[0])} : ${Math.round(l[2])} cm${l[3]?', '+E(l[3]):''}`).join(' · ')}${x.risque?`. Risque d'avalanche ${Math.round(x.risque)} sur 5`:''}</em></div>`).join('')}
+$('mes').hidden=false;$('mesl').innerHTML=vs.map(x=>`<div><strong>${E(x.n)}, ${Math.round(x.alt)} m</strong><span>${pf(x.t,{hour:'2-digit',minute:'2-digit'})}</span><em>Vent moyen ${Math.round(x.moy)} km/h, rafales ${Math.round(x.raf)} km/h</em></div>`).join('')+ne.map(x=>`<div><strong>Neige, ${E(x.s)}</strong><span>${E((x.maj||'').slice(0,5))}</span><em>${x.l.map(l=>`${E(l[0])} : ${Math.round(l[2])} cm${l[3]?', '+E(l[3]):''}`).join(' · ')}${x.risque?`. Risque d'avalanche ${Math.round(x.risque)} sur 5`:''}</em></div>`).join('')}
 Promise.all(['data','pistes','sommets','webcams','mesures'].map(f=>fetch(f+'.json?t='+Math.floor(Date.now()/6e4)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(f==='webcams'||f==='mesures')return null;throw e}))).then(([d,p,s,w,m])=>{D=d;
 IT=[...p.map((r,i)=>({...r,i,lon:r.g[0][0][0],lat:r.g[0][0][1]})),...s.map((r,i)=>({n:r[0],t:r[1],lon:r[2],lat:r[3],s:r[4],cam:r[5],i:p.length+i,x:Math.round(X(r[2])),y:Math.round(Y(r[3]))}))];
 $('sec').innerHTML='<option value="">Toutes vallées</option>'+[...new Set(IT.map(o=>o.s))].map(o=>`<option>${E(o)}</option>`).join('');
