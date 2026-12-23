@@ -1,0 +1,49 @@
+"""Un passage : repart des fichiers déjà en ligne et ne refait que ce qui a changé.
+- météo : recalculée si un modèle a un nouveau run, ou toutes les 3 h
+- ouvertures : relues à chaque passage
+- webcams : seules les images nouvelles sont envoyées au modèle
+Usage : python actualiser.py <dossier_site> [adresse du site en ligne]"""
+import json,os,subprocess,sys,urllib.request,datetime as dt
+from concurrent.futures import ThreadPoolExecutor
+from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
+H=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.abspath(sys.argv[1]); URL=(sys.argv[2] if len(sys.argv)>2 else '').rstrip('/')
+now=dt.datetime.now(dt.timezone.utc)
+def ancien(n):
+    try: return json.load(urllib.request.urlopen(f'{URL}/{n}?t={int(now.timestamp())}',timeout=20)) if URL else None
+    except Exception as e: print('pas de version en ligne de',n,':',e); return None
+def run(m): return json.load(urllib.request.urlopen(f'https://openmeteo.s3.amazonaws.com/data_spatial/{m}/latest.json',timeout=30))['reference_time']
+def ecrire(n,d): json.dump(d,open(f'{OUT}/{n}','w'),ensure_ascii=False,separators=(',',':'))
+def meteo():
+    d=ancien('data.json'); loc=now.astimezone(ZoneInfo('Europe/Paris')); jour=(loc.date()+dt.timedelta(loc.hour>=17)).isoformat()
+    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour
+    except Exception as e: print('modèles illisibles :',e); neuf=not d
+    if neuf:
+        if subprocess.run([sys.executable,H+'/forecast.py',OUT],timeout=240).returncode==0 and os.path.exists(OUT+'/data.json'): return
+        print('calcul météo en échec, on garde la version en ligne')
+        if not d: sys.exit('aucune prévision disponible')
+    from match import etat
+    try: e=etat(json.load(open(H+'/runs.json')),json.load(open(H+'/sommets.json')))
+    except Exception as x: print('ouvertures illisibles :',x); e=None
+    if e: d['o']=e; d['om']=now.isoformat(timespec='seconds')
+    ecrire('data.json',d); print('météo inchangée, ouvertures', 'relues' if e else 'gardées')
+def webcam():
+    from webcams import toutes,LIEU; import lire_webcams as l
+    d=ancien('webcams.json') or {'c':[]}; vu={x['n']:x for x in d['c']}; C=toutes(); garde=[]; lire=[]
+    for c in C:
+        x=vu.get(LIEU[c[0]][0])
+        if not c[1] or not c[3]: print('image absente',c[0],c[2]); garde+=[x] if x else []
+        elif x and dt.datetime.fromisoformat(x['t'])==parsedate_to_datetime(c[3]): garde.append(x)
+        elif (now-parsedate_to_datetime(c[3])).total_seconds()<5400: lire.append(c)
+    L={}
+    def f(c):
+        try: L[c[0]],k=l.lire(c[1]); return k or 0
+        except Exception as e: print('lecture en échec',c[0],repr(e)[:150]); return 0
+    with ThreadPoolExecutor(6) as ex: cout=sum(ex.map(f,lire))
+    p=OUT+'/webcams.json'; l.ecrire(lire,L,l.MODELE,p); n=json.load(open(p)); faits={x['n'] for x in n['c']}
+    n['c']+=[x for x in garde if x['n'] not in faits]+[vu[LIEU[c[0]][0]] for c in lire if c[0] not in L and LIEU[c[0]][0] in vu]
+    ordre=[v[0] for v in LIEU.values()]; n['c'].sort(key=lambda x:ordre.index(x['n'])); ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
+meteo()
+try: webcam()
+except Exception as e:
+    print('webcams en échec :',repr(e)[:200]); ecrire('webcams.json',ancien('webcams.json') or {'par':'','c':[]})

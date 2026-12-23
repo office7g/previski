@@ -1,0 +1,34 @@
+name: Actualiser PreviSki
+on:
+  schedule:
+    - cron: '4-59/10 7-15 * * *'   # toutes les 10 min, 8 h à 17 h en hiver (heure de Paris)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['derniere-semaine.txt', 'README.md']
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: previski, cancel-in-progress: false}
+jobs:
+  actualiser:
+    if: github.event.repository.private == false   # Pages gratuit exige un dépôt public
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: pip install -q -r requirements.txt
+      - id: p
+        uses: actions/configure-pages@v5
+      - run: python actualiser.py site "${{ steps.p.outputs.base_url }}"
+        env: {OPENROUTER_API_KEY: '${{ secrets.OPENROUTER_API_KEY }}'}
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: d
+        uses: actions/deploy-pages@v4
+      # GitHub coupe les tâches programmées après 60 jours sans activité : un petit commit par semaine l'évite
+      - run: |
+          s=$(date +%G-S%V); [ "$(cat derniere-semaine.txt 2>/dev/null)" = "$s" ] && exit 0
+          echo "$s" > derniere-semaine.txt; git config user.name previski; git config user.email previski@users.noreply.github.com
+          git add derniere-semaine.txt; git commit -qm "Semaine $s [skip ci]"; git push -q
