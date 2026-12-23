@@ -48,7 +48,7 @@ def webcam():
     def f(c):
         try: L[c[0]],k=l.lire(c[1]); return k or 0
         except Exception as e: print('lecture en échec',c[0],repr(e)[:150]); return 0
-    with ThreadPoolExecutor(6) as ex: cout=sum(ex.map(f,lire))
+    with ThreadPoolExecutor(12) as ex: cout=sum(ex.map(f,lire))
     p=OUT+'/webcams.json'; l.ecrire(lire,L,l.MODELE,p); n=json.load(open(p)); faits={x['n'] for x in n['c']}
     n['c']+=[x for x in garde if x['n'] not in faits]+[vu[LIEU[c[0]][0]] for c in lire if c[0] not in L and LIEU[c[0]][0] in vu]
     ordre=[v[0] for v in LIEU.values()]; n['c'].sort(key=lambda x:ordre.index(x['n'])); ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
@@ -57,7 +57,12 @@ volume()
 try:
     from mesures import toutes as mesurer
     m=mesurer(); a=ancien('mesures.json') or {}
-    m['neige']=m['neige'] or a.get('neige',[]); ecrire('mesures.json',m); print(len(m['vent']),'stations de vent,',len(m['neige']),'bulletins neige')
+    m['neige']=m['neige'] or a.get('neige',[]); 
+    try:
+        from stations import toutes as stations
+        m['mf']=stations()
+    except Exception as e: print('stations Météo-France en échec :',repr(e)[:200]); m['mf']=[]
+    ecrire('mesures.json',m); print(len(m['vent']),'stations de vent,',len(m['neige']),'bulletins neige,',len(m['mf']),'stations Météo-France')
 except Exception as e: print('mesures en échec :',repr(e)[:200]); ecrire('mesures.json',{'vent':[],'neige':[]})
 try: webcam()
 except Exception as e:

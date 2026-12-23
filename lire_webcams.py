@@ -32,7 +32,7 @@ if __name__=='__main__':
             try: return (c[0],*lire(c[1],m))
             except urllib.error.HTTPError as e: return c[0],None,f'{e.code} {e.read()[:200]}'
             except Exception as e: return c[0],None,repr(e)[:200]
-        with ThreadPoolExecutor(6) as ex: R=list(ex.map(f,C))
+        with ThreadPoolExecutor(12) as ex: R=list(ex.map(f,C))
         print(m); [print('  ',r) for r in R]
         L={r[0]:r[1] for r in R if r[1]}
         if len(ms)==1: ecrire(C,L,m)

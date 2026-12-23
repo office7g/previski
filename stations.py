@@ -1,0 +1,36 @@
+"""Stations Météo-France autour des 3 Vallées (température, humidité, vent, neige au sol), via l'API d'observation.
+Clé gratuite de portail-api.meteofrance.fr, lue dans METEOFRANCE_API_KEY (secret GitHub), jamais affichée."""
+import csv,datetime as dt,io,json,os,urllib.request,urllib.error
+from concurrent.futures import ThreadPoolExecutor
+B='https://public-api.meteofrance.fr/public/DPObs/v1/'; BOITE=(6.30,45.12,6.95,45.52); MAX=14
+CLE=os.environ.get('METEOFRANCE_API_KEY','').strip(); _t={}
+def get(u):
+    e=None
+    for t in ([_t['t']] if _t else [{'apikey':CLE},{'Authorization':'Bearer '+CLE}]):
+        try: d=urllib.request.urlopen(urllib.request.Request(B+u,headers={**t,'Accept':'*/*'}),timeout=25).read().decode('utf-8','replace'); _t['t']=t; return d
+        except urllib.error.HTTPError as x: e=x
+    raise e
+def liste():
+    s=get('liste-stations'); r=[{k.strip().lower():v for k,v in x.items() if k} for x in csv.DictReader(io.StringIO(s),delimiter=';')]; o=[]
+    for x in r:
+        try: lo,la,al=float(x['longitude']),float(x['latitude']),float(x['altitude'])
+        except (KeyError,ValueError,TypeError): continue
+        if BOITE[0]<lo<BOITE[2] and BOITE[1]<la<BOITE[3] and al>1000: o.append(dict(id=x['id_station'].zfill(8),n=x['nom_usuel'].strip(),lon=lo,lat=la,alt=round(al)))
+    return sorted(o,key=lambda x:-x['alt'])[:MAX]
+def mesure(x):
+    for p in ('infrahoraire-6m','horaire'):
+        try: d=json.loads(get(f'station/{p}?id_station={x["id"]}&format=json'))
+        except Exception as e: print('station',x['n'],p,repr(e)[:90]); continue
+        d=d[-1] if isinstance(d,list) and d else d
+        if not d or d.get('t') is None: continue
+        t=dt.datetime.fromisoformat(d['validity_time'].replace('Z','+00:00'))
+        if (dt.datetime.now(dt.timezone.utc)-t).total_seconds()>7200: print('station muette',x['n'],t); return None
+        km=lambda *k: next((round(d[q]*3.6) for q in k if d.get(q) is not None),None); f=lambda k,g: None if d.get(k) is None else round(d[k]*g)
+        return {**x,'n':nom(x['n']),'t':t.isoformat(),'T':round(d['t']-273.15,1),'hum':d.get('u'),'moy':km('ff'),'raf':km('fxi10','raf10','fxi'),'neige':f('sss',100)}
+def nom(n):
+    n=n.replace('_',' ').title(); return n.replace('-Nivose','').replace(' Nivose','').replace(' Sapc','').replace('Bellecote','Bellecôte')
+def toutes():
+    if not CLE: print('stations Météo-France : pas de clé'); return []
+    L=liste(); print('stations Météo-France du secteur :',[(x['n'],x['alt']) for x in L])
+    with ThreadPoolExecutor(5) as ex: return [m for m in ex.map(mesure,L) if m]
+if __name__=='__main__': print(json.dumps(toutes(),ensure_ascii=False,indent=1))

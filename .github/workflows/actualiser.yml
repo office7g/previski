@@ -22,7 +22,7 @@ jobs:
       - id: p
         uses: actions/configure-pages@v5
       - run: python actualiser.py site "${{ steps.p.outputs.base_url }}"
-        env: {OPENROUTER_API_KEY: '${{ secrets.OPENROUTER_API_KEY }}'}
+        env: {OPENROUTER_API_KEY: '${{ secrets.OPENROUTER_API_KEY }}', METEOFRANCE_API_KEY: '${{ secrets.METEOFRANCE_API_KEY }}'}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: d
