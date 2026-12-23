@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>PreviSki 3 Vallées</title>
-<meta name="description" content="Où skier dans les 3 Vallées, heure par heure : soleil, neige et vent par sommet et par piste.">
+<meta name="description" content="Où skier dans les 3 Vallées, heure par heure : soleil, neige et vent par grande zone de ski.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4fc4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0a3a94" media="(prefers-color-scheme:dark)">
@@ -78,18 +78,18 @@ body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=di
 </style></head><body data-v="liste">
 <a class="saut" href="#lt">Aller au classement</a>
 <header><div class="large"><div class="tete"><span id="maj">PreviSki 3 Vallées</span><button id="act">Actualiser</button></div>
-<div class="rep"><h1 id="ti">Où skier dans les 3 Vallées</h1><div class="moi"><select id="dep" aria-label="Point de départ"><option value="">Tu pars d'où ?</option></select><select id="col" aria-label="Couleurs de piste"><option value="">Toutes les pistes</option><option value="vb">Vertes et bleues</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select></div><div id="props"></div><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><p id="ava" hidden></p></div></div></header>
+<div class="rep"><h1 id="ti">Où skier dans les 3 Vallées</h1><div class="moi"><select id="dep" aria-label="Point de départ"><option value="">Tu pars d'où ?</option></select><select id="col" aria-label="Couleurs de piste"><option value="">Tous les niveaux</option><option value="vb">Vertes et bleues</option><option value="verte">Vertes</option><option value="bleue">Bleues</option><option value="rouge">Rouges</option><option value="noire">Noires</option></select></div><div id="props"></div><p id="su">Chargement des prévisions…</p><p id="mer" hidden></p><p id="ava" hidden></p></div></div></header>
 <div id="old" role="status" hidden></div>
 <div id="barre"><div class="large"><div id="jours" role="group" aria-label="Jour"></div><div id="hours" role="group" aria-label="Heure"></div></div></div>
 <div id="inst" hidden><span id="instt"></span><button id="insto">Installer</button><button id="instn">Plus tard</button></div>
 <p class="vh" role="status" id="dit"></p>
 <main>
-<section id="carte" aria-label="Carte"><div class="colle"><div id="map"><div id="plat" hidden><img src="relief.jpg" alt="" loading="lazy"><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="group" aria-label="Carte des pistes et des sommets"></svg></div><div id="d3" hidden></div>
+<section id="carte" aria-label="Carte"><div class="colle"><div id="map"><div id="plat" hidden><img src="relief.jpg" alt="" loading="lazy"><canvas id="cl" width="200" height="250"></canvas><svg id="sv" viewBox="0 0 1000 1246" role="group" aria-label="Carte des zones et des pistes"></svg></div><div id="d3" hidden></div>
 <div class="outils" id="vue"><button data-w="3" aria-pressed="true">3D</button><button data-w="2" aria-pressed="false">À plat</button><button data-b="n" aria-pressed="true">Nuages</button><button data-b="v" aria-pressed="true">Vent</button></div>
 <div class="outils" id="gest"><button data-b="+" aria-label="Zoomer">+</button><button data-b="-" aria-label="Dézoomer">−</button><button data-b="g" aria-label="Tourner à gauche">↺</button><button data-b="d" aria-label="Tourner à droite">↻</button><button data-b="i" aria-label="Changer l'inclinaison">↕</button><button data-b="0" aria-label="Vue de départ">⌂</button></div>
 <div id="mini" role="status" hidden></div></div><p id="key"></p></div></section>
-<section id="liste"><div class="ligne"><div class="seg" id="kind" role="group" aria-label="Type"></div><select id="mode" aria-label="Priorité"><option value="eq">Équilibre</option><option value="so">Priorité soleil</option><option value="ne">Priorité neige</option></select></div>
-<details id="fd"><summary id="fr">Filtrer ou chercher</summary><div class="fil"><input id="q" type="search" placeholder="Chercher une piste ou un sommet" aria-label="Chercher une piste ou un sommet"></div>
+<section id="liste"><div class="ligne"><select id="mode" aria-label="Priorité"><option value="eq">Équilibre</option><option value="so">Priorité soleil</option><option value="ne">Priorité neige</option></select></div>
+<details id="fd"><summary id="fr">Filtrer ou chercher</summary><div class="fil"><input id="q" type="search" placeholder="Chercher une zone, une piste, un sommet" aria-label="Chercher une zone, une piste ou un sommet"></div>
 <label class="ck" id="sl" hidden><input id="seul" type="checkbox"> <span id="slt"></span></label><label class="ck" id="okl" hidden><input id="ok" type="checkbox" checked> Masquer ce qui est fermé</label></details>
 <div id="coupe" hidden><h2 id="cot"></h2><p id="cop"></p><svg id="cos" viewBox="0 0 720 300" role="img"></svg><p class="src" id="col2"></p></div>
 <h2 id="lt" tabindex="-1">Le classement</h2><p class="src" id="ls0"></p><ol id="ls"></ol><button id="more" hidden>Voir plus</button></section>
@@ -98,6 +98,7 @@ body[data-v=direct] #barre,body[data-v=infos] #barre{display:none}body[data-v=di
 <div id="mes"><h2>Mesuré sur place</h2><div class="lg" id="mesl"><p>Aucune mesure reçue pour l'instant.</p></div><p class="src">Température, humidité et neige des stations : Météo-France. Vent : <a href="https://www.openwindmap.org">© contributeurs OpenWindMap</a>. Neige au sol et risque d'avalanche : bulletin de chaque station de ski. Autres stations en direct, sur Holfuy : <a href="https://holfuy.com/fr/weather/907">Mont Vallon</a>, <a href="https://holfuy.com/fr/weather/1309">Cime Caron</a>, <a href="https://holfuy.com/en/weather/1717">Plan Bouchet</a>.</p></div></section>
 <section id="infos"><h2>Avant de partir</h2>
 <p><span id="om">L'ouverture des pistes n'a pas pu être lue cette fois.</span> Une piste peut fermer entre-temps : vérifie sur <a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening">l'état officiel des pistes et remontées</a>. Le classement ne tient pas compte du risque d'avalanche.</p>
+<p><strong>Le classement se fait par grande zone de ski</strong>, comme La Masse, Mont Vallon ou Moriond. La météo d'une zone est la moyenne de ses pistes ouvertes, au niveau que tu as choisi. Si le nuage ne couvre que le haut ou le bas, la note vaut pour la moitié dégagée, avec 5 points de moins. Le découpage en zones est le nôtre, pas celui des stations.</p>
 <p><strong>La note sur 100</strong> mélange trois choses, selon la priorité choisie :</p>
 <table><tr><th>Priorité</th><th>Ciel</th><th>Neige</th><th>Vent</th></tr><tr><td>Équilibre</td><td>45 %</td><td>35 %</td><td>20 %</td></tr><tr><td>Soleil</td><td>70 %</td><td>15 %</td><td>15 %</td></tr><tr><td>Neige</td><td>25 %</td><td>60 %</td><td>15 %</td></tr></table>
 <p>Très bon à partir de 80, bon à partir de 65, moyen à partir de 50. Dans le nuage, ou dès 60 km/h de rafales, la note reste sous 50. En priorité neige, les pistes peu pentues ou très courtes perdent jusqu'à 15 points. Des lieux à moins de 5 points d'écart se valent. Les propositions du haut comptent aussi le trajet : 4 points de moins par vallée à traverser.</p>

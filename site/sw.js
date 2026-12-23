@@ -1,6 +1,6 @@
 // Hors ligne : le réseau d'abord pour les données et la page, la copie gardée si le réseau manque ou traîne.
 // __V__ est remplacé à la mise en ligne : chaque version du code a son propre cache, les gros fichiers fixes gardent le leur.
-const N='previski-__V__',G='fixe-1',FIXE=/\/(three\.js|relief\.jpg|relief3d\.bin|icone-\d+\.png)$/,CODE=['./','app.js?v=__V__','pistes.json','sommets.json'],PLUS=['data.json','ciel3d.json','webcams.json','mesures.json','manifest.webmanifest','3d.js?v=__V__'];
+const N='previski-__V__',G='fixe-1',FIXE=/\/(three\.js|relief\.jpg|relief3d\.bin|icone-\d+\.png)$/,CODE=['./','app.js?v=__V__','pistes.json','sommets.json','zones.json'],PLUS=['data.json','ciel3d.json','webcams.json','mesures.json','manifest.webmanifest','3d.js?v=__V__'];
 const neuf=u=>new Request(u,{cache:'reload'});
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{const c=await caches.open(N),g=await caches.open(G);await c.addAll(CODE.map(neuf));await Promise.allSettled([...PLUS.map(u=>c.add(neuf(u))),g.match('relief.jpg').then(x=>x||g.add('relief.jpg'))])})())});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N&&x!==G).map(x=>caches.delete(x)))).then(()=>clients.claim())));
