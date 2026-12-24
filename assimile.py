@@ -13,7 +13,7 @@ def plafond(c,cams,rayon=10.):
     V=[q for q in cams if np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<rayon]
     b=max(q['alt'] for q in V if q['ciel']=='couvert' and q['vis']>=45); H=[q['alt'] for q in V if q['ciel'] not in('couvert','nuit') and q['vis']>=60 and q['alt']>b]
     return b+(min(300,(min(H)-b)/2) if H else 300)
-def vallee(cams,P,portee=7.):
+def vallee(cams,P,portee=10.):
     """Part de nuage à retirer (0 à 1) sous les webcams au plafond qui voient loin : le modèle remplit de nuage tout l'air
     jusqu'au fond des vallées. Portée choisie en retirant chaque webcam tour à tour (16 heures, du 19 au 23/12/2026)."""
     w=np.zeros(len(P))
@@ -70,6 +70,7 @@ def passe(OUT,now=None):
     P=np.array([p for r in runs for p in (r['p'][0],r['p'][2],r['p'][4])]+[[s[2],s[3],s[1]] for s in som],float); ns=len(P)-3*nr
     moy=lambda a: np.concatenate([a[:3*nr].reshape(nr,3).mean(1),a[3*nr:]]); etale=lambda a: np.concatenate([np.repeat(a[:nr],3),a[nr:]])
     C=Champ(v); G=C.points(); mf=[x for x in m.get('mf',[]) if age(x)<100]; vent+=[x for x in mf if x.get('raf') is not None and x.get('moy') is not None]; O=observations(cams,mf); out={'t':d['t'],'h':{},'cams':[c['n'] for c in cams],'maj':now.isoformat(timespec='seconds')}
+    lim=limite(cams); tenace=bool(lim and lim['mer'] and sum(c['ciel']=='couvert' for c in cams)>=4)  # vraie nappe : au moins 4 webcams dessous ou dedans
     if O and any(c['ciel']!='nuit' for c in cams):
         Q=np.array([o[:3] for o in O],float); val=np.array([o[3] for o in O]); e=np.array([o[4] for o in O])/SB
         vide=vallee(cams,G).reshape(len(C.z),v['ny'],v['nx']); KG,KP=poids(G,Q,e,LH,LZ),poids(P,Q,e,LH,LZ); t0=max(T(c['t']) for c in cams+mf)
@@ -87,13 +88,15 @@ def passe(OUT,now=None):
     if tp:
         VT=np.array([[x['lon'],x['lat'],x['alt']] for x in tp],float); KT=poids(P,VT,np.full(len(tp),.5),12.,500.); tt=max(T(x['t']) for x in tp)
         pt=corr(VT,P,4.,300.)+1e-12; pt/=pt.sum(1,keepdims=True)
-    lim=limite(cams); out['clair']=lim
+    out['clair']=lim
     from dem import alt
     sol=alt(G[:,0],G[:,1]).reshape(len(C.z),v['ny'],v['nx'])<G[:,2].reshape(len(C.z),v['ny'],v['nx']); profil=lambda A:[round(float(a[s].mean())*100) if s.any() else 0 for a,s in zip(A,sol)]; out['z']=v['z']
-    EXPO=np.concatenate([np.tile([.9,.6,.4],nr),np.full(ns,1.2)])
-    decroit=lambda e: 0 if e<-35 else float(np.exp(-max(0,e-20)/75)) if e<=200 else 0
+    EXPO=np.concatenate([np.tile([.9,.6,.4],nr),[1.5 if s[0]=='Pointe de la Masse' else 1.2 for s in som]])  # La Masse, seule crête avec un anémomètre : 1,2 manquait près d'une heure de vent fort sur deux
+    # durée de vie d'une correction, réglée sur le passé (16 au 23/12/2026) : une mer de nuages sous un ciel dégagé tient des heures alors que
+    # les modèles la dissipent trop tôt ; les autres nuages changent vite, et les garder plus longtemps fait plus d'erreurs
+    decroit=lambda e,tau=75: 0 if e<-35 else float(np.exp(-max(0,e-20)/tau)) if e<=(200 if tau==75 else 600) else 0
     for h,t in enumerate(d['t']):
-        k=decroit((T(t)-t0).total_seconds()/60) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60) if vent else 0
+        k=decroit((T(t)-t0).total_seconds()/60,480 if tenace else 75) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60,180) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
         r['p']=profil(A)  # part de nuage par altitude, pour la coupe

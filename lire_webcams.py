@@ -7,12 +7,25 @@ from email.utils import parsedate_to_datetime
 from webcams import toutes,H,LIEU
 MODELE=os.environ.get('PREVISKI_MODELE','deepseek/deepseek-v4.1-flash-1214')
 Q='''Webcam de montagne dans une station de ski. Décris seulement ce que montre l'image. Réponds uniquement par un objet JSON :
-{"ciel":"bleu"|"eclaircies"|"voile"|"couvert"|"nuit","visibilite":0 à 100 (0 = purée de pois, 100 = on voit loin et net),"soleil_au_sol":true|false,"mer_de_nuages":true|false,"neige_qui_tombe":true|false,"note":"12 mots maximum, en français, seulement sur le ciel, les nuages et la visibilité, pas sur le décor"}'''
+{"ciel_visible":true|false (false si l'image ne montre que le sol ou un bâtiment, sans ciel ni horizon),
+"dans_le_nuage":true|false (true seulement si le brouillard entoure la caméra : tout disparaît à quelques centaines de mètres dans toutes les directions ; false si une pente, un village ou un sommet éloigné reste visible, même sous un plafond gris),
+"plafond_bas":true|false (true si une couche grise et uniforme couvre tout le ciel juste au-dessus de la caméra, coupe ou cache les sommets voisins, même si le disque pâle du soleil se devine à travers ; false si du ciel bleu ou un voile haut reste visible),
+"ciel":"bleu"|"eclaircies"|"voile"|"couvert"|"nuit" ("couvert" si plafond_bas ; "voile" seulement pour des nuages fins et hauts, bien au-dessus de tous les sommets, qui restent nets),
+"visibilite":0 à 100 (0 = purée de pois, 100 = on voit loin et net),"soleil_au_sol":true|false,
+"mer_de_nuages":true|false (true si une nappe de nuages s'étend plus bas que la caméra, dans les vallées ou au loin sous les sommets),
+"neige":true|false (true si des flocons tombent),"note":"12 mots maximum, en français, seulement sur le ciel, les nuages et la visibilité, pas sur le décor"}'''
 def lire(path,modele=MODELE):
     im=Image.open(path).convert('RGB'); im.thumbnail((1280,1280)); b=io.BytesIO(); im.save(b,'JPEG',quality=80)
     body=dict(model=modele,temperature=0,max_tokens=1500,reasoning={'enabled':False},usage={'include':True},messages=[dict(role='user',content=[dict(type='text',text=Q),dict(type='image_url',image_url=dict(url='data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()))])])
     r=urllib.request.Request('https://openrouter.ai/api/v1/chat/completions',json.dumps(body).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+os.environ.get('OPENROUTER_API_KEY','ajoutee-par-le-proxy')})
-    j=json.load(urllib.request.urlopen(r,timeout=60)); t=j['choices'][0]['message']['content']; return json.loads(t[t.index('{'):t.rindex('}')+1]),j.get('usage',{}).get('cost')
+    j=json.load(urllib.request.urlopen(r,timeout=60)); t=j['choices'][0]['message']['content']; x=json.loads(t[t.index('{'):t.rindex('}')+1])
+    x['ciel']={'blue':'bleu','ciel bleu':'bleu'}.get(x.get('ciel'),x.get('ciel'))   # variantes que le modèle écrit parfois
+    if x.get('ciel')!='nuit' and isinstance(x.get('visibilite'),(int,float)):   # sous 45 sur 100, la suite du calcul met la webcam dans le nuage
+        if x.get('dans_le_nuage') is True: x['ciel']='couvert'; x['visibilite']=min(x['visibilite'],40)
+        elif x.get('dans_le_nuage') is False:
+            if x.get('plafond_bas') is True and x['ciel'] in('voile','eclaircies'): x['ciel']='couvert'   # soleil deviné à travers un plafond bas
+            x['visibilite']=max(x['visibilite'],50)
+    return x,j.get('usage',{}).get('cost')
 CIEL={'bleu','eclaircies','voile','couvert','nuit'}
 def ecrire(C,L,par,out=H+'/site/webcams.json'):
     """L : {id: lecture}. Écarte toute lecture hors format et toute image de plus de 90 minutes."""
@@ -20,9 +33,10 @@ def ecrire(C,L,par,out=H+'/site/webcams.json'):
     for c in C:
         x=L.get(c[0])
         if not c[1] or not x or not c[3]: continue
+        if x.get('ciel_visible') is False and x.get('dans_le_nuage') is not True and (x.get('visibilite') or 0)>=45: print('pas de ciel sur l\'image',c[0]); continue   # caméra tournée vers le sol
         t=parsedate_to_datetime(c[3]); v=x.get('visibilite')
         if (now-t).total_seconds()>5400 or x.get('ciel') not in CIEL or not isinstance(v,(int,float)) or not 0<=v<=100: print('écartée',c[0],t,x); continue
-        n,lo,la,al=LIEU[c[0]]; r.append(dict(n=n,lon=lo,lat=la,alt=al,t=t.isoformat(),ciel=x['ciel'],vis=round(v),sol=x.get('soleil_au_sol') is True,mer=x.get('mer_de_nuages') is True,neige=x.get('neige_qui_tombe') is True,note=str(x.get('note',''))[:120]))
+        n,lo,la,al=LIEU[c[0]]; r.append(dict(n=n,lon=lo,lat=la,alt=al,t=t.isoformat(),ciel=x['ciel'],vis=round(v),sol=x.get('soleil_au_sol') is True,mer=x.get('mer_de_nuages') is True,neige=x.get('neige') is True,note=str(x.get('note',''))[:120]))
     json.dump(dict(par={'deepseek/deepseek-v4.1-flash-1214':'DeepSeek V4.1 Flash'}.get(par,par),c=r),open(out,'w'),ensure_ascii=False); print(len(r),'webcams écrites')
 if __name__=='__main__':
     C=toutes(); ms=sys.argv[1:] or [MODELE]
