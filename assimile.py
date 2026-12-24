@@ -7,6 +7,20 @@ KX,KY=78.3,111.3  # km par degré à 45,3°
 LH,LZ,SB=4.,110.,1.     # portée horizontale (km), portée verticale (m), erreur du modèle
 SOL={'bleu':.9,'eclaircies':.6,'voile':.45,'couvert':.05}
 def soleil(c): return SOL[c['ciel']]*(.4 if c['vis']<45 else 1)+(.2 if c.get('sol') and c['ciel'] in('eclaircies','voile') else 0)
+def plafond(c,cams,rayon=10.):
+    """Altitude où placer le nuage au-dessus d'une webcam sous ciel couvert : il est plus haut que toutes les webcams voisines
+    encore sous le plafond, et plus bas que la première qui en sort."""
+    V=[q for q in cams if np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<rayon]
+    b=max(q['alt'] for q in V if q['ciel']=='couvert' and q['vis']>=45); H=[q['alt'] for q in V if q['ciel'] not in('couvert','nuit') and q['vis']>=60 and q['alt']>b]
+    return b+(min(300,(min(H)-b)/2) if H else 300)
+def vallee(cams,P,portee=7.):
+    """Part de nuage à retirer (0 à 1) sous les webcams au plafond qui voient loin : le modèle remplit de nuage tout l'air
+    jusqu'au fond des vallées. Portée choisie en retirant chaque webcam tour à tour (16 heures, du 19 au 23/12/2026)."""
+    w=np.zeros(len(P))
+    for c in cams:
+        if c['ciel']=='couvert' and c['vis']>=60:
+            d2=((P[:,0]-c['lon'])*KX)**2+((P[:,1]-c['lat'])*KY)**2; w=np.maximum(w,np.exp(-d2/2/portee**2)*np.clip((c['alt']-P[:,2])/150,0,1))
+    return w
 def observations(cams,mf=()):
     """(lon,lat,alt,nuage,erreur,nom) : le point de la webcam, plus ce que son ciel dit de l'air au-dessus et au-dessous."""
     O=[]
@@ -15,7 +29,7 @@ def observations(cams,mf=()):
         v,z,b=c['vis'],c['alt'],c['ciel']=='couvert'
         def o(dz,n,e): O.append((c['lon'],c['lat'],z+dz,n,e,c['n']))
         if b and v<45: o(0,1-v/200,.1); o(60,.75,.5); o(-120,.85,.4)               # dans le nuage
-        elif b: o(0,.4*(1-v/100),.12); o(300,.7,.35)                             # sous le plafond
+        elif b: o(0,.4*(1-v/100),.12); o(plafond(c,cams)-z,.7,.35)               # sous le plafond
         elif v<60: o(0,1-v/100,.1); o(130,.25,.35); o(260,.1,.35)                    # bord de nuage, on devine le ciel
         else:                                                                    # au-dessus, ou ciel dégagé
             n,f={'bleu':(0,.1),'eclaircies':(.25,.35),'voile':(.3,.4)}[c['ciel']]
@@ -58,7 +72,7 @@ def passe(OUT,now=None):
     C=Champ(v); G=C.points(); mf=[x for x in m.get('mf',[]) if age(x)<100]; vent+=[x for x in mf if x.get('raf') is not None and x.get('moy') is not None]; O=observations(cams,mf); out={'t':d['t'],'h':{},'cams':[c['n'] for c in cams],'maj':now.isoformat(timespec='seconds')}
     if O and any(c['ciel']!='nuit' for c in cams):
         Q=np.array([o[:3] for o in O],float); val=np.array([o[3] for o in O]); e=np.array([o[4] for o in O])/SB
-        KG,KP=poids(G,Q,e,LH,LZ),poids(P,Q,e,LH,LZ); t0=max(T(c['t']) for c in cams+mf)
+        vide=vallee(cams,G).reshape(len(C.z),v['ny'],v['nx']); KG,KP=poids(G,Q,e,LH,LZ),poids(P,Q,e,LH,LZ); t0=max(T(c['t']) for c in cams+mf)
         jour=[c for c in cams if c['ciel'] in SOL]; Q1=np.array([[c['lon'],c['lat'],c['alt']] for c in jour],float); os_=np.array([soleil(c) for c in jour])
         KS=poids(P,Q1,np.full(len(jour),.25),5.,250.); vs=corr(Q1,P,2.,150.)+1e-9; vs/=vs.sum(1,keepdims=True)
         sur=corr(P,Q,LH,LZ); nom=[o[5] for o in O]; ap=[]
@@ -84,6 +98,7 @@ def passe(OUT,now=None):
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
         r['p']=profil(A)  # part de nuage par altitude, pour la coupe
         if k:
+            A=A*(1-k*vide)
             inn=val-C.lit(A,Q); N=np.clip(A+k*(KG@inn).reshape(A.shape),0,1); r['n']=np.rint(N*100).astype(int).tolist(); r['p']=profil(N)
             # loin des webcams, le modèle à 1 km reste la base ; plus une webcam renseigne le point, plus l'analyse 3D l'emporte
             f0=etale(B[4]/100)
