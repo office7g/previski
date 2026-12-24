@@ -1,16 +1,18 @@
 name: Actualiser PreviSki
 on:
   schedule:
-    - cron: '4-59/10 7-15 * * *'   # toutes les 10 min, 8 h à 17 h en hiver (heure de Paris)
+    # GitHub lance ces horaires avec parfois plusieurs heures de retard : ils servent seulement à démarrer la chaîne,
+    # ensuite chaque passage lance le suivant (tâche « suite »)
+    - cron: '7,27,47 0-15 * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths-ignore: ['derniere-semaine.txt', 'README.md']
 permissions: {contents: write, pages: write, id-token: write}
-concurrency: {group: previski, cancel-in-progress: false}
 jobs:
   actualiser:
     if: github.event.repository.private == false   # Pages gratuit exige un dépôt public
+    concurrency: {group: previski, cancel-in-progress: false}
     runs-on: ubuntu-latest
     timeout-minutes: 9
     environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
@@ -37,3 +39,19 @@ jobs:
           s=$(date +%G-S%V); [ "$(cat derniere-semaine.txt 2>/dev/null)" = "$s" ] && exit 0
           echo "$s" > derniere-semaine.txt; git config user.name previski; git config user.email previski@users.noreply.github.com
           git add derniere-semaine.txt; git commit -qm "Semaine $s [skip ci]"; git push -q
+  suite:   # attend le prochain créneau (toutes les 10 min, de 7 h 50 à 16 h 50, heure de Paris), puis lance un nouveau passage
+    needs: actualiser
+    if: always() && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions: {actions: write}
+    concurrency: {group: previski-suite, cancel-in-progress: true}   # une seule chaîne à la fois
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          export TZ=Europe/Paris; m=$((10#$(date +%H)*60+10#$(date +%M)))
+          if [ $m -ge 470 ] && [ $m -lt 1010 ]; then a=$(((10-m%10)*60-10#$(date +%S)))
+          elif [ $m -ge 150 ] && [ $m -lt 470 ]; then a=$(((470-m)*60))
+          else echo "Fin de journée"; exit 0; fi
+          echo "Prochain passage dans $a s"; sleep $a
+          gh workflow run actualiser.yml --repo "$GITHUB_REPOSITORY" --ref main
