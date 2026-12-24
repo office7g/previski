@@ -79,6 +79,8 @@ try:
         from stations import toutes as stations
         m['mf']=stations()
     except Exception as e: print('stations Météo-France en échec :',repr(e)[:700]); m['mf']=[]
+    recu={x['n'] for x in m['mf']}; garde=[x for x in a.get('mf') or [] if x['n'] not in recu and (now-dt.datetime.fromisoformat(x['t'])).total_seconds()<4500]  # station qui n'a pas répondu : sa dernière mesure, si elle a moins de 75 min
+    m['mf']+=garde; garde and print('dernière mesure gardée :',[x['n'] for x in garde])
     ecrire('mesures.json',m); print(len(m['vent']),'stations de vent,',len(m['neige']),'bulletins neige,',len(m['mf']),'stations Météo-France')
 except Exception as e: print('mesures en échec :',repr(e)[:200]); ecrire('mesures.json',{'vent':[],'neige':[]})
 try: webcam()
