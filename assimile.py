@@ -26,7 +26,8 @@ def abri(cams):
     return R
 def garde(e):
     """Poids de la lumière vue par les webcams face à la prévision, selon l'âge en minutes. Neuf jours rejoués (16 au 24/12/2026), webcam testée
-    cachée : écart moyen sur la part de soleil à 1 h de 0,30 à 0,17, à 2 h de 0,33 à 0,24. Les modèles annoncent bien trop peu de soleil les
+    cachée : écart moyen sur la part de soleil à 1 h de 0,32 à 0,19, à 2 h de 0,34 à 0,26
+    (0,30 à 0,17 et 0,33 à 0,24 sans les prévisions faites à 8 h). Moyenner ou prolonger la dernière heure d'images n'aide pas. Les modèles annoncent bien trop peu de soleil les
     jours d'éclaircies ; le 24/12 seul, le gain est nul à 1 h et négatif à 2 h."""
     return float(np.interp(e,[-35,20,60,120,180,300],[1,1,.9,.6,.4,0])) if e>=-35 else 0
 def proches(P,cams,val,lh=4.,lz=300.):
