@@ -7,3 +7,5 @@ site/mesures.json
 site/volume.json
 site/ciel3d.json
 prevision_brute.json
+site/ombre.json
+site/ombre3d.json

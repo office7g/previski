@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor
 from distant import ouvre
 from dem import alt, D
+from soleil import sun,horizon  # position du soleil et ombre du relief (MNT 20-30 m)
 H=os.path.dirname(os.path.abspath(__file__)); OUT=sys.argv[1] if len(sys.argv)>1 else H+'/site'
 UTC=dt.timezone.utc; TZ=ZoneInfo('Europe/Paris'); now=dt.datetime.now(UTC)
 ICON,ARO='meteoswiss_icon_ch1','meteofrance_arome_france_hd'
@@ -79,19 +80,11 @@ for t,h in okh:
     for k in fr:
         if age<k: fr[k]=fr[k]+pr*sf(T)*gonfle(T)
     if age<48: rain=rain+pr*(1-sf(T)); tmx=np.maximum(tmx,T)
-# --- soleil : position et ombre du relief (MNT 20-30 m)
-def sun(t):
-    d=(t-dt.datetime(2000,1,1,12,tzinfo=UTC)).total_seconds()/86400; g=np.radians(357.529+.98560028*d); q=280.459+.98564736*d
-    L=np.radians(q+1.915*np.sin(g)+.02*np.sin(2*g)); e=np.radians(23.439); ra_=np.arctan2(np.cos(e)*np.sin(L),np.cos(L)); de=np.arcsin(np.sin(e)*np.sin(L))
-    st=np.radians((280.46061837+360.98564736629*d+6.58)%360); h=st-ra_; f=np.radians(45.33)
-    el=np.arcsin(np.sin(f)*np.sin(de)+np.cos(f)*np.cos(de)*np.cos(h)); az=np.arctan2(-np.sin(h),np.tan(de)*np.cos(f)-np.sin(f)*np.cos(h)); return el,az
 # pentes nord : la neige y reste froide ; pentes sud : elle regèle
 nord=np.concatenate([np.repeat([7*np.cos(np.radians(r['a'])) for r in runs],3),np.zeros(len(z)-3*len(runs))])
-KX=111320*np.cos(np.radians(45.33)); zd=np.maximum(alt(lo,la),z)+3; ds=np.concatenate([np.arange(60,2000,60),np.arange(2000,14000,200)])
+zd=np.maximum(alt(lo,la),z)+3
 def lit(t):
-    el,az=sun(t)
-    if el<=0: return 0*z
-    hz=np.max([np.arctan2(alt(lo+s*np.sin(az)/KX,la+s*np.cos(az)/111320)-zd-s*s/1.3e7*1,s) for s in ds],0); return (hz<el)*1.
+    el,az=sun(t); return 0*z if el<=0 else (horizon(lo,la,zd,az)<el)*1.
 tombe={}
 for t,h in zip(nuit,N):
     if h: T=lap(h['temperature_2m'],ICON); tombe[t]=np.nan_to_num(h['precipitation'])*sf(T)*gonfle(T)

@@ -39,6 +39,13 @@ def volume():
         try: v=ecrit(t,OUT+'/volume.json')[0]; print('volume 3D recalculé, run',v['run'])
         except Exception as e: print('volume 3D en échec :',repr(e)[:200])
     if v and v['t']==t: ecrire('volume.json',v)
+def ombre():  # ne dépend que de la date : refaite une fois par jour
+    import ombre as o
+    jour=json.load(open(OUT+'/data.json'))['t'][0][:10]; code=hashlib.sha256(b''.join(open(f'{H}/{n}','rb').read() for n in('ombre.py','soleil.py','runs.json'))).hexdigest()[:10]
+    a,b=ancien('ombre.json'),ancien('ombre3d.json')
+    if not(a and b and a.get('c')==b.get('c')==code and a['j']==b['j']==jour):
+        a,b=o.calcule(dt.date.fromisoformat(jour)); a['c']=b['c']=code; print('ombre du relief calculée pour le',jour)
+    ecrire('ombre.json',a); ecrire('ombre3d.json',b)
 def webcam():
     from webcams import toutes,LIEU; import lire_webcams as l
     d=ancien('webcams.json') or {'c':[]}; vu={x['n']:x for x in d['c']}; C=toutes(); garde=[]; lire=[]
@@ -62,6 +69,8 @@ def webcam():
     ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
 meteo()
 volume()
+try: ombre()
+except Exception as e: print('ombre du relief en échec :',repr(e)[:200])
 try:
     from mesures import toutes as mesurer
     m=mesurer(); a=ancien('mesures.json') or {}
