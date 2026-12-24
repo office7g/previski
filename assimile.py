@@ -25,11 +25,10 @@ def abri(cams):
         cache=el<=0 or horizon(lo,la,np.maximum(alt(lo,la),c['alt'])+3,az)[0]>el; R.append(dict(c,abri=True,lum=c['lum'] if c.get('lum')=='franche' else None) if cache else c)
     return R
 def garde(e):
-    """Poids de la lumière vue par les webcams face à la prévision, selon l'âge en minutes. Neuf jours rejoués (16 au 24/12/2026), webcam testée
-    cachée : écart moyen sur la part de soleil à 1 h de 0,32 à 0,19, à 2 h de 0,34 à 0,26
-    (0,30 à 0,17 et 0,33 à 0,24 sans les prévisions faites à 8 h). Moyenner ou prolonger la dernière heure d'images n'aide pas. Les modèles annoncent bien trop peu de soleil les
-    jours d'éclaircies ; le 24/12 seul, le gain est nul à 1 h et négatif à 2 h."""
-    return float(np.interp(e,[-35,20,60,120,180,300],[1,1,.9,.6,.4,0])) if e>=-35 else 0
+    """Poids de la lumière vue par les webcams face aux modèles (ensemble.py), selon l'âge en minutes. Neuf jours rejoués (16 au 24/12/2026), webcam
+    testée cachée, écart moyen sur la part de soleil : 0,19 à 1 h, 0,22 à 2 h, 0,23 à 3 h (avant ce jour : 0,32, 0,34 et 0,35). Essayé sans gain :
+    moyenne ou tendance des images de la dernière heure, webcams à 20-100 km dans le sens du vent, AROME 15 min, satellite (il confond neige et nuages)."""
+    return float(np.interp(e,[-35,20,60,120,180,240],[1,1,.9,.3,.1,0])) if e>=-35 else 0
 def proches(P,cams,val,lh=4.,lz=300.):
     """Moyenne des webcams, surtout les plus proches en distance et en altitude."""
     w=corr(P,np.array([[c['lon'],c['lat'],c['alt']] for c in cams],float),lh,lz)+1e-6; return w@val/w.sum(1)
@@ -45,8 +44,8 @@ class Ombre:
         s.c=[c for c in cams if lumiere(c) is not None]; s.q=np.array([[c['lon'],c['lat'],c['alt']+3] for c in s.c],float).reshape(-1,3); s.y=np.array([lumiere(c) for c in s.c])
         # un voile haut couvre tout le domaine : portée large, sans limite d'altitude (webcams cachées tour à tour, 24/12/2026)
         s.k=lambda P: poids(P*[1,1,0],s.q*[1,1,0],np.full(len(s.q),.5),12.,1e6)
-    def haut(s,h,P):  # nuages au-dessus des sommets, selon les modèles
-        g=np.array(s.d['gh'][h],float).reshape(s.d['gy'],s.d['gx'])/100; O,S,E,N=s.box
+    def haut(s,h,P,g=None):  # nuages au-dessus des sommets, selon les modèles
+        g=np.array(s.d['gh'][h] if g is None else g,float).reshape(s.d['gy'],s.d['gx'])/100; O,S,E,N=s.box
         x=np.clip((P[:,0]-O)/(E-O)*s.d['gx']-.5,0,s.d['gx']-1.001); y=np.clip((N-P[:,1])/(N-S)*s.d['gy']-.5,0,s.d['gy']-1.001); i,j=x.astype(int),y.astype(int); a,b=x-i,y-j
         return g[j,i]*(1-a)*(1-b)+g[j,i+1]*a*(1-b)+g[j+1,i]*(1-a)*b+g[j+1,i+1]*a*b
     def bas(s,A,t,P):  # nuages entre le sol et 3 600 m, sur le chemin du soleil
@@ -54,8 +53,10 @@ class Ombre:
         for dz in range(75,2400,150):
             L=dz/np.tan(el); z=P[:,2]+dz; r=r+s.C.lit(A,np.c_[P[:,0]+L*np.sin(az)/s.MX,P[:,1]+L*np.cos(az)/111320,z])*(z<=s.C.z[-1])
         return np.exp(-r*min(2,1/np.sin(el)))
-    def __call__(s,h,A,t,k,P=None,g=0):
-        P=s.P if P is None else P; H=s.haut(h,P)
+    def __call__(s,h,A,t,k,P=None,g=0,ens=None):
+        P=s.P if P is None else P
+        if ens is not None: r=s.haut(h,P,ens); return r*(1-g)+g*proches(P,s.c,s.y) if g and len(s.c) else r
+        H=s.haut(h,P)
         if k and len(s.c):  # ce que les nuages bas arrêtent déjà n'est pas compté une deuxième fois ; sous un nuage bas épais, on ne sait rien du ciel plus haut
             h0,b=s.haut(h,s.q),s.bas(A,t,s.q); H=np.clip(H+k*(s.k(P)@np.where(b>.35,np.clip(s.y/np.maximum(b,.35),0,1)-h0,0)),0,1)
         r=H*s.bas(A,t,P)
@@ -117,6 +118,8 @@ def passe(OUT,now=None):
     J=lambda n: json.load(open(f'{OUT}/{n}.json')); now=now or dt.datetime.now(dt.timezone.utc)
     d,v,w,m,pistes,som=[J(n) for n in('data','volume','webcams','mesures','pistes','sommets')]; T=lambda s: dt.datetime.fromisoformat(s)
     if v['t']!=d['t']: raise RuntimeError('volume et prévision décalés')
+    try: en=J('ensemble'); en=en if en['t']==d['t'] else None
+    except Exception: en=None
     age=lambda x:(now-T(x['t'])).total_seconds()/60
     cams=abri(dementis([c for c in w['c'] if age(c)<100])); vent=[x for x in m['vent'] if age(x)<75]
     runs=json.load(open(__file__.replace('assimile.py','runs.json'))); nr=len(runs)
@@ -161,6 +164,8 @@ def passe(OUT,now=None):
         k=decroit((T(t)-t0).total_seconds()/60,480 if tenace else 75) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60,180) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
+        em=en and not tenace and en['p'][h] or None  # vraie mer de nuages vue par les webcams : l'altitude compte plus que tout, on garde le calcul en 3D
+        if em: r['S']=np.rint(np.clip(np.minimum((np.array(em)+B[3])/2,110-B[4]),0,100)).astype(int).tolist()  # note : moyenne avec l'ancien calcul, aussi juste que l'ensemble pour les sommets
         r['p']=profil(A)  # part de nuage par altitude, pour la coupe
         if k:
             A=A*(1-k*vide)
@@ -169,7 +174,8 @@ def passe(OUT,now=None):
             f0=etale(B[4]/100)
             conf=np.minimum(1,corr(P,Q,LH,LZ).max(1)); an=np.clip(C.lit(A,P)+KP@inn,0,1); F=np.clip(f0+k*conf*(an-f0),0,1); r['C']=np.rint(moy(k*conf)*100).astype(int).tolist(); S=etale(B[3]/100); c1=C.clarte(N,P)
             S=S+k*(KS@(os_-vs@S)); g=garde((T(t)-tj).total_seconds()/60)
-            S=np.clip(np.minimum(S*(1-g)+g*proches(P,jour,os_),1.1-F),0,1); r['F']=np.rint(moy(F)*100).astype(int).tolist(); r['S']=np.rint(moy(S)*100).astype(int).tolist()
+            if em: S=(S+etale(np.array(em,float)/100))/2
+            S=S*(1-g)+g*proches(P,jour,os_); S=np.clip(np.minimum(S,1.1-F),0,1); r['F']=np.rint(moy(F)*100).astype(int).tolist(); r['S']=np.rint(moy(S)*100).astype(int).tolist()
             # au-dessus de la mer de nuages : air clair ici, lumière qui passe, nuage dense plus bas
             bas=np.max([C.lit(N,P-[0,0,q]) for q in(200,350,500,700)],0); r['M']=[int(i) for i in np.where(moy(((F<.35)&(c1>.55)&(bas>.55)).astype(float))>.6)[0]]
             if lim:  # les webcams donnent la limite : rien n'est « au-dessus » plus bas qu'elle
@@ -177,7 +183,7 @@ def passe(OUT,now=None):
                 if lim['mer']: r['M']=sorted(set(r['M'])|{int(i) for i in np.where(haut&(moy(F)<.35))[0]})
             print(t[:16],'poids',round(k,2),'toutes les webcams dégagées à partir de',lim)
         if om:  # par pas de 5 %, pour un fichier léger
-            a=(T(t)-tl).total_seconds()/60 if tl else 1e9; e=om(h,N if k else A,T(t),voile(a),g=garde(a)); r['E']=base64.b64encode((np.rint(e*20)*5).astype('u1').tobytes()).decode()
+            a=(T(t)-tl).total_seconds()/60 if tl else 1e9; e=om(h,N if k else A,T(t),voile(a),g=garde(a),ens=en['g'][h] if em else None); r['E']=base64.b64encode((np.rint(e*20)*5).astype('u1').tobytes()).decode()
         # les modèles lissent les crêtes et y sous-estiment le vent : on prend au moins celui de l'air libre à cette altitude
         # (23/12/2026 : 5 stations sur 6 à moins de 10 km/h de ce vent)
         u,x=np.array(v['u'][h],float),np.array(v['v'][h],float); fo=np.hypot(u,x); g=np.maximum(etale(B[7]),EXPO*C.lit(fo,P)); r['W']=np.rint(np.concatenate([g[:3*nr].reshape(nr,3).max(1),g[3*nr:]])).astype(int).tolist()

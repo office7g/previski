@@ -47,7 +47,7 @@ D.v.forEach((V,h)=>{const z=Z&&Z.h[h],met=A=>{for(const k of V.keys())V[k][o.i]=
 if(n>2){const a=met(H),b=met(B);if((a==='nuage')!==(b==='nuage')){o.part[h]=a==='nuage'?'bas':'haut';met(a==='nuage'?B:H);return}}met(L)})}}
 const wr=x=>Math.max(0,Math.min(1,(x-30)/55)),base=(s,l,f)=>(26+19*s+55*s*(.35+.65*l))*(1-.8*f);
 function projette(z){if(!z||!z.t||z.t.join()!==D.t.join()){zonage();return}Z=z;const IT2=IT.filter(o=>!o.zone),nr=IT.findIndex(o=>o.cam);if(z.src){IT.forEach((o,i)=>{if(o.cam)o.src=z.src[i-nr]});IT.forEach(o=>{if(o.zone)o.src=o.m.length?IT[o.m[0]].src:null})}
-for(const[h,q]of Object.entries(z.h)){const V=D.v[h];if(!V)continue;if(q.F)IT2.forEach(({i})=>{const l=V[5][i]/100;V[0][i]=Math.round(Math.max(0,Math.min(100,V[0][i]+base(q.S[i]/100,l,q.F[i]/100)-base(V[3][i]/100,l,V[4][i]/100))));V[3][i]=q.S[i];V[4][i]=q.F[i]});
+for(const[h,q]of Object.entries(z.h)){const V=D.v[h];if(!V)continue;if(q.S)IT2.forEach(({i})=>{const l=V[5][i]/100,F=q.F||V[4];V[0][i]=Math.round(Math.max(0,Math.min(100,V[0][i]+base(q.S[i]/100,l,F[i]/100)-base(V[3][i]/100,l,V[4][i]/100))));V[3][i]=q.S[i];V[4][i]=F[i]});
 if(q.T)IT2.forEach(({i})=>{V[6][i]=q.T[i]});(q.M||[]).forEach(i=>AU[h+'-'+i]=1);if(q.W)IT2.forEach(({i})=>{V[2][i]=Math.max(0,Math.min(100,Math.round(V[2][i]+100*(wr(V[7][i])-wr(q.W[i])))));V[7][i]=q.W[i]})}zonage()}
 const clair=h=>Z&&Z.clair&&Z.h[h]&&Z.h[h].F?Z.clair:null;
 // --- ombre du relief, connue d'avance (ombre.py) : au soleil ou non toutes les 5 min pour chaque piste, et course du soleil

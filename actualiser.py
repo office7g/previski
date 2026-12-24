@@ -39,6 +39,15 @@ def volume():
         try: v=ecrit(t,OUT+'/volume.json')[0]; print('volume 3D recalculé, run',v['run'])
         except Exception as e: print('volume 3D en échec :',repr(e)[:200])
     if v and v['t']==t: ecrire('volume.json',v)
+def ensemble():  # part de soleil selon quatre modèles, refaite dès que l'un d'eux a tourné
+    from ensemble import derniers,ecrit
+    t=json.load(open(OUT+'/data.json'))['t']; e=ancien('ensemble.json')
+    try: runs=derniers()
+    except Exception as x: print('ensemble, runs illisibles :',x); runs=None
+    if runs and (not e or e['t']!=t or e['run']!=runs):
+        try: e=ecrit(t,runs,OUT+'/ensemble.json'); print('ensemble recalculé,',sum(x is not None for x in e['p']),'heures',runs)
+        except Exception as x: print('ensemble en échec :',repr(x)[:200])
+    if e and e['t']==t: ecrire('ensemble.json',e)
 def ombre():  # ne dépend que de la date : refaite une fois par jour
     import ombre as o
     jour=json.load(open(OUT+'/data.json'))['t'][0][:10]; code=hashlib.sha256(b''.join(open(f'{H}/{n}','rb').read() for n in('ombre.py','soleil.py','runs.json'))).hexdigest()[:10]
@@ -69,6 +78,7 @@ def webcam():
     ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
 meteo()
 volume()
+ensemble()
 try: ombre()
 except Exception as e: print('ombre du relief en échec :',repr(e)[:200])
 try:
