@@ -30,6 +30,19 @@ def meteo():
     except Exception as x: print('ouvertures illisibles :',x); e=None
     if e: d['o']=e; d['r']=rm; d['om']=now.isoformat(timespec='seconds')
     ecrire('data.json',d); print('météo inchangée, ouvertures', 'relues' if e else 'gardées')
+def soir():
+    """Le soir, le site passe à « Closed » les remontées arrêtées pour la nuit. Quand la page montre demain, une piste fermée à cette
+    heure-là mais ouverte ou prévue en journée reste « prévue ». Sans relevé de la journée, son ouverture est dite inconnue.
+    « oj » : dernier relevé fait avant 16 h, avec sa date."""
+    d=json.load(open(OUT+'/data.json')); loc=now.astimezone(ZoneInfo('Europe/Paris')); j=loc.date().isoformat()
+    oj=(ancien('data.json') or {}).get('oj')
+    if d.get('o') and d.get('om') and dt.datetime.fromisoformat(d['om'])>=now-dt.timedelta(minutes=9) and loc.hour<16: oj={'j':j,'o':d['o']}
+    if oj: d['oj']=oj
+    if d.get('o') and d['t'][0][:10]>j:
+        k=oj['o'] if oj and oj['j']==j and len(oj['o'])==len(d['o']) else None
+        n=[x if x else (min(k[i],1) if k else -1) for i,x in enumerate(d['o'])]
+        print('ouvertures de demain :',sum(a!=b for a,b in zip(n,d['o'])),'fermetures du soir écartées'); d['o']=n
+    ecrire('data.json',d)
 def volume():
     from volume import M,ecrit
     t=json.load(open(OUT+'/data.json'))['t']; v=ancien('volume.json')
@@ -77,6 +90,8 @@ def webcam():
     except Exception as e: print('affluence en échec :',repr(e)[:200])
     ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
 meteo()
+try: soir()
+except Exception as e: print('ouvertures du soir en échec :',repr(e)[:200])
 volume()
 ensemble()
 try: ombre()
