@@ -3,7 +3,7 @@ import * as T from './three.js';
 T.ColorManagement.enabled=false;
 const LX=18.8,LY=23.38,EX=1.7,NX=160,NY=200,U=LX/2,W=LY/2; // km ; hauteurs exagérées 1,7 fois
 const alt=m=>(m-1200)/1000*EX;
-export async function carte3d(boite,{D,V,Z,IT,etat,choisir,X,Y,C,ok,etiquettes}){
+export async function carte3d(boite,{D,V,Z,IT,etat,choisir,X,Y,C,ok,etiquettes,place}){
 const B=await fetch('relief3d.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),H=new Uint16Array(B);
 const im=await new Promise((o,n)=>{const i=new Image;i.onload=()=>o(i);i.onerror=n;i.src='relief.jpg'});
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});R.outputColorSpace=T.LinearSRGBColorSpace;R.setPixelRatio(Math.min(devicePixelRatio||1,1.6));R.setClearColor(0xbcd5f5);
@@ -41,7 +41,7 @@ let UV;const vent=(x,z,m)=>{const a=(x+U)/LX*(nx-1),b=(W-z)/LY*(ny-1),c=Math.max
 const naitre=p=>{p.x=(Math.random()-.5)*LX;p.z=(Math.random()-.5)*LY;p.h=60+Math.random()*350;p.v=1+Math.random()*4};for(let i=0;i<NP;i++){const p={};naitre(p);P.push(p)}
 function souffle(dt){for(let i=0;i<NP;i++){const p=P[i],m=h(p.x,p.z)+p.h,[u,v]=vent(p.x,p.z,m);p.v-=dt;p.x+=u*dt*.045;p.z-=v*dt*.045;if(p.v<0||Math.abs(p.x)>U||Math.abs(p.z)>W)naitre(p);const y=alt(m),l=.03;pa.set([p.x,y,p.z,p.x-u*l,alt(h(p.x-u*l,p.z+v*l)+p.h),p.z+v*l],i*6)}pg.attributes.position.needsUpdate=true}
 // vue
-let az=.35,el=.62,di=36,montre={n:true,v:true},sale=true;const visee=new T.Vector3(0,.4,1);
+let az=.35,el=.62,di=36,montre={n:true,v:true},sale=true;const visee=new T.Vector3(0,.4,1);if(place){({az,el,di,montre}=place);visee.copy(place.visee)}
 const som=IT.filter(o=>o.zone).map(o=>{const x=(o.lon-6.46)/.24*LX-U,z=Y(o.lat)/1246*LY-W;return{o,p:new T.Vector3(x,alt(h(x,z))+.12,z)}});let pt=[];
 function dessus(){const w=boite.clientWidth,c=ov.getContext('2d'),r=ov.width/w,{h:hh}=etat(),q=new T.Vector3;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,boite.clientHeight);
 pt=som.filter(s=>s.o.nt>0).map(s=>{q.copy(s.p).project(K);return{o:s.o,x:(q.x+1)/2*w,y:(1-q.y)/2*boite.clientHeight,e:etat().ciel(hh,s.o.i),n:etat().note(hh,s.o.i)}}).sort((a,b)=>b.n-a.n);const pris=[];c.font='600 14px Barlow,system-ui,sans-serif';c.lineWidth=2;
@@ -66,4 +66,4 @@ ov.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY>0
 ov.addEventListener('pointerup',fin);ov.addEventListener('pointercancel',fin);
 function maj(){const i=etat().h,z=Z&&Z.h[i]||{},n=z.n||V.n[i];let k=0;for(let a=0;a<nz;a++)for(let b=0;b<ny;b++)for(let c=0;c<nx;c++)dv[k++]=n[a][b][c]*2.55;t3.needsUpdate=true;UV=[z.u||V.u[i],z.v||V.v[i]];pistes();if(calme)souffle(.01);sale=true}
 maj();taille();souffle(.01);rendre();id=requestAnimationFrame(boucle);
-return{fin(){cancelAnimationFrame(id);actif=false;R.dispose();R.forceContextLoss()},maj,zoom,tourne(a){az+=a;sale=true},depart(){az=.35;el=.62;di=36;visee.set(0,.4,1);sale=true},incline(){el=el<.45?.62:el<1?1.35:.28;sale=true},bascule(k){montre[k]=!montre[k];sale=true;return montre[k]},actif(b){actif=b;ov.hidden=cv.hidden=!b;if(b)taille()}}}
+return{fin(){cancelAnimationFrame(id);actif=false;R.dispose();R.forceContextLoss();return{az,el,di,montre,visee}},maj,zoom,tourne(a){az+=a;sale=true},depart(){az=.35;el=.62;di=36;visee.set(0,.4,1);sale=true},incline(){el=el<.45?.62:el<1?1.35:.28;sale=true},bascule(k){montre[k]=!montre[k];sale=true;return montre[k]},actif(b){actif=b;ov.hidden=cv.hidden=!b;if(b)taille()}}}
