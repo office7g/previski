@@ -65,7 +65,7 @@ def passe(OUT,now=None):
     d,v,w,m,pistes,som=[J(n) for n in('data','volume','webcams','mesures','pistes','sommets')]; T=lambda s: dt.datetime.fromisoformat(s)
     if v['t']!=d['t']: raise RuntimeError('volume et prévision décalés')
     age=lambda x:(now-T(x['t'])).total_seconds()/60
-    cams=[c for c in w['c'] if age(c)<100]; vent=[x for x in m['vent'] if age(x)<75]
+    cams=dementis([c for c in w['c'] if age(c)<100]); vent=[x for x in m['vent'] if age(x)<75]
     runs=json.load(open(__file__.replace('assimile.py','runs.json'))); nr=len(runs)
     P=np.array([p for r in runs for p in (r['p'][0],r['p'][2],r['p'][4])]+[[s[2],s[3],s[1]] for s in som],float); ns=len(P)-3*nr
     moy=lambda a: np.concatenate([a[:3*nr].reshape(nr,3).mean(1),a[3*nr:]]); etale=lambda a: np.concatenate([np.repeat(a[:nr],3),a[nr:]])
@@ -124,6 +124,11 @@ def passe(OUT,now=None):
             if h==min(int(q) for q in list(out['h'])+[h]): print('écart de température mesuré - prévu :',{x['n']:round(float(q),1) for x,q in zip(tp,ec)})
         out['h'][h]=r
     json.dump(out,open(OUT+'/ciel3d.json','w'),ensure_ascii=False,separators=(',',':')); print('correction 3D :',len(out['h']),'heures,',len(O),'points de nuage,',len(vent),'stations de vent'); return out
+def dementis(cams,rayon=8.):
+    """Plafond bas lu à tort sous un voile épais : une webcam voisine, à la même hauteur ou un peu plus basse (200 m au plus), voit
+    loin sous un ciel haut. Le nuage gris est donc au-dessus des sommets."""
+    haut=lambda c: any(q['ciel'] not in('couvert','nuit') and q['vis']>=60 and -200<=q['alt']-c['alt']<=50 and np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<rayon for q in cams)
+    return [dict(c,ciel='voile') if c['ciel']=='couvert' and c['vis']>=60 and haut(c) else c for c in cams]
 def limite(cams):
     """Altitude à partir de laquelle toutes les webcams sont dégagées, s'il y en a au moins trois et si une plus basse ne l'est pas."""
     L=sorted((c for c in cams if c['ciel']!='nuit'),key=lambda c:-c['alt']); H=[]
