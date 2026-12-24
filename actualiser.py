@@ -16,7 +16,7 @@ def run(m): return json.load(urllib.request.urlopen(f'https://openmeteo.s3.amazo
 def ecrire(n,d): json.dump(d,open(f'{OUT}/{n}','w'),ensure_ascii=False,separators=(',',':'))
 def meteo():
     d=ancien('data.json'); loc=now.astimezone(ZoneInfo('Europe/Paris')); l2=loc+dt.timedelta(minutes=30); jour=(l2.date() if l2.hour<17 else loc.date()+dt.timedelta(1)).isoformat()  # même règle que forecast.py
-    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour or len(d['v'][0])<11
+    try: neuf=not d or d['icon']!=run('meteoswiss_icon_ch1') or d['arome']!=run('meteofrance_arome_france_hd') or (now-dt.datetime.fromisoformat(d['maj'])).total_seconds()>10800 or d['t'][0][:10]!=jour or len(d['v'][0])<11 or 'gh' not in d
     except Exception as e: print('modèles illisibles :',e); neuf=not d
     if neuf:
         try:

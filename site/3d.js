@@ -14,12 +14,14 @@ const h=(x,z)=>{const a=Math.max(0,Math.min(NX-1.001,(x+U)/LX*(NX-1))),b=Math.ma
 const fond=document.createElement('canvas');fond.width=1500;fond.height=1869;const f=fond.getContext('2d'),tf=new T.CanvasTexture(fond);tf.anisotropy=4;
 function pistes(){f.drawImage(im,0,0,1500,1869);f.globalCompositeOperation='multiply';f.fillStyle='#d3e2f8';f.fillRect(0,0,1500,1869);f.globalCompositeOperation='source-over';f.fillStyle='#ffffff60';f.fillRect(0,0,1500,1869);f.lineJoin=f.lineCap='round';for(const r of IT){if(!r.g)continue;f.globalAlpha=!etat().col(r)?.12:ok(r)?1:.3;f.strokeStyle=C[r.c];f.lineWidth=etat().col(r)&&(etat().open===r.zi||etat().mini===r.zi)?13:4.5;for(const g of r.g){f.beginPath();g.forEach((p,i)=>f[i?'lineTo':'moveTo'](X(p[0])*1.5,Y(p[1])*1.5));f.stroke()}}f.globalAlpha=1;tf.needsUpdate=true}
 const G=new T.PlaneGeometry(LX,LY,NX-1,NY-1);G.rotateX(-Math.PI/2);{const p=G.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,alt(H[i]))}
-const mt=new T.MeshBasicMaterial({map:tf}),so={t:{value:0},f:{value:0},c:{value:1}};
+const mt=new T.MeshBasicMaterial({map:tf}),so={t:{value:0},f:{value:0},c:{value:1},n:{value:0}};
 // ombre du relief : une image toutes les 10 min, fondues entre elles pour que l'ombre glisse sur les pentes
 if(om){const d=new Uint8Array(om.v.length);for(let i=0;i<d.length;i++)d[i]=om.v[i]*255;const x=new T.Data3DTexture(d,om.nx,om.ny,om.nt);x.format=T.RedFormat;x.type=T.UnsignedByteType;x.minFilter=x.magFilter=T.LinearFilter;x.unpackAlignment=1;x.needsUpdate=true;
-mt.onBeforeCompile=s=>{Object.assign(s.uniforms,{om:{value:x},omT:so.t,omF:so.f,omC:so.c});s.fragmentShader='uniform highp sampler3D om;uniform float omT,omF,omC;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-{vec2 n=vec2(${om.nx}.,${om.ny}.),q=(vec2(vMapUv.x,1.-vMapUv.y)*(n-1.)+.5)/n;float l=smoothstep(.25,.75,texture(om,vec3(q,(omT+.5)/${om.nt}.)).r);
-diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.47,.62,.92),vec3(1.1,1.08,1.),l),omF*mix(.55,1.,omC));}`)}}
+// ombre des nuages, une image par heure ; sans elle, la même lumière partout
+const nn=om.nu||{v:new Uint8Array([255]),nx:1,ny:1,nt:1},y=new T.Data3DTexture(nn.v,nn.nx,nn.ny,nn.nt);y.format=T.RedFormat;y.type=T.UnsignedByteType;y.minFilter=y.magFilter=T.LinearFilter;y.unpackAlignment=1;y.needsUpdate=true;
+mt.onBeforeCompile=s=>{Object.assign(s.uniforms,{nua:{value:y},omN:so.n,om:{value:x},omT:so.t,omF:so.f,omC:so.c});s.fragmentShader='uniform highp sampler3D om,nua;uniform float omT,omF,omC,omN;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 n=vec2(${om.nx}.,${om.ny}.),q=(vec2(vMapUv.x,1.-vMapUv.y)*(n-1.)+.5)/n;float e=omC;${om.nu?`{vec2 m=vec2(${om.nu.nx}.,${om.nu.ny}.);e=texture(nua,vec3((vec2(vMapUv.x,1.-vMapUv.y)*(m-1.)+.5)/m,(omN+.5)/${om.nu.nt}.)).r;}`:''}float l=smoothstep(.25,.75,texture(om,vec3(q,(omT+.5)/${om.nt}.)).r);
+diffuseColor.rgb*=mix(vec3(1.),mix(mix(vec3(.55,.62,.74),vec3(.47,.62,.92),e),mix(vec3(.6,.63,.68),vec3(1.24,1.21,1.1),e),l),omF);}`)}}
 S.add(new T.Mesh(G,mt));
 // socle, pour que le bord du terrain ne flotte pas
 {const b=[],s=(i,j,k,l)=>{const p=(a,c)=>[(a/(NX-1)-.5)*LX,alt(H[c*NX+a]),(c/(NY-1)-.5)*LY],q=p(i,j),r=p(k,l),y=-1.6;b.push(...q,q[0],y,q[2],...r,...r,q[0],y,q[2],r[0],y,r[2])};
@@ -68,7 +70,7 @@ if(k<1){c.rotate(an);c.beginPath();c.moveTo(6,0);c.lineTo(-3,-5);c.lineTo(-3,5);
 let zs=null;
 function boussole(){const c=ov.getContext('2d'),x=30,y=boite.clientHeight-34;c.save();c.translate(x,y);c.beginPath();c.arc(0,0,18,0,7);c.fillStyle='#ffffffd9';c.fill();c.lineWidth=1.5;c.strokeStyle='#0a1f44';c.stroke();c.rotate(az);c.beginPath();c.moveTo(0,-15);c.lineTo(5,-3);c.lineTo(-5,-3);c.fillStyle='#c4122b';c.fill();c.fillStyle='#0a1f44';c.font='700 12px Barlow,system-ui,sans-serif';c.textAlign='center';c.fillText('N',0,10);c.restore()}
 function taille(){const w=boite.clientWidth,g=boite.clientHeight,r=Math.min(devicePixelRatio||1,2);if(!w)return;R.setSize(w,g,false);ov.width=w*r;ov.height=g*r;K.aspect=w/g;K.updateProjectionMatrix();sale=true}
-function rendre(){K.position.set(visee.x+di*Math.sin(az)*Math.cos(el),visee.y+di*Math.sin(el),visee.z+di*Math.cos(az)*Math.cos(el));K.lookAt(visee);K.updateMatrixWorld();nu.visible=montre.n;ve.visible=montre.v;if(om){so.t.value=(mv-om.m0)/om.pas;so.f.value=montre.o?1:0;so.c.value=etat().clair}R.render(S,K);dessus();boussole()}
+function rendre(){K.position.set(visee.x+di*Math.sin(az)*Math.cos(el),visee.y+di*Math.sin(el),visee.z+di*Math.cos(az)*Math.cos(el));K.lookAt(visee);K.updateMatrixWorld();nu.visible=montre.n;ve.visible=montre.v;if(om){so.t.value=(mv-om.m0)/om.pas;so.f.value=montre.o?1:0;so.c.value=etat().clair;const i=etat().h,d=om.debut;so.n.value=Math.max(0,Math.min(d.length-1,i+Math.max(-i%8,(mv-d[i])/60)))}R.render(S,K);dessus();boussole()}
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;let vu=true,actif=true,av=0,id=0;
 function boucle(t){id=requestAnimationFrame(boucle);if(!vu||!actif||document.hidden||t-av<32)return;const dt=Math.min(.1,(t-av)/1000);av=t;if(mv!==mn){const e=mn-mv,p=Math.max(40,Math.abs(e)*1.8)*dt;mv=calme||Math.abs(e)<=p?mn:mv+Math.sign(e)*p;sale=true}if(!calme&&montre.v){souffle(dt);nu.material.uniforms.d.value+=dt*.02;sale=true}if(sale){sale=false;rendre()}}
 new IntersectionObserver(e=>{vu=e[0].isIntersecting}).observe(boite);new ResizeObserver(taille).observe(boite);

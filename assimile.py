@@ -2,11 +2,54 @@
 Interpolation optimale : une observation pèse surtout à la même altitude (110 m) et dans un rayon de 4 km, car une mer de nuages
 s'étale à l'horizontale. Portées choisies en retirant chaque webcam tour à tour (23/12/2026). Écrit ciel3d.json, uniquement pour les heures proches des observations.
 Usage : python assimile.py <dossier_site>"""
-import json,sys,datetime as dt,numpy as np
+import base64,json,sys,datetime as dt,numpy as np
 KX,KY=78.3,111.3  # km par degré à 45,3°
 LH,LZ,SB=4.,110.,1.     # portée horizontale (km), portée verticale (m), erreur du modèle
 SOL={'bleu':.9,'eclaircies':.6,'voile':.45,'couvert':.05}
-def soleil(c): return SOL[c['ciel']]*(.4 if c['vis']<45 else 1)+(.2 if c.get('sol') and c['ciel'] in('eclaircies','voile') else 0)
+def soleil(c):
+    s=SOL[c['ciel']]*(.4 if c['vis']<45 else 1)+(.2 if c.get('sol') and c['ciel'] in('eclaircies','voile') else 0)
+    # les ombres sur la neige disent mieux que le ciel si le soleil passe (24/12/2026 : nettes à 11 h et 14 h, presque effacées à 12 h et 13 h)
+    return max(s,.8) if c.get('lum')=='franche' and c['ciel']!='couvert' else min(s,.4) if c.get('lum')=='voilee' else s
+# part du soleil direct qui arrive au sol d'après une webcam, ou None si on ne peut pas savoir
+def lumiere(c):
+    if c['ciel']=='nuit' or c['vis']<60: return None
+    if c.get('lum')=='franche': return .95
+    if c.get('lum')=='voilee': return .35
+    if c['ciel']=='couvert': return .1
+    return None if c.get('lum')=='plate' else {'bleu':.95,'eclaircies':.8,'voile':.4}[c['ciel']]
+def abri(cams):
+    """Une webcam déjà à l'ombre d'une montagne ne peut pas voir d'ombres nettes : ni de soleil au sol : on oublie alors ce qu'elle dit de la lumière."""
+    from dem import alt; from soleil import sun,horizon; R=[]
+    for c in cams:
+        el,az=sun(dt.datetime.fromisoformat(c['t'])); lo,la=np.array([c['lon']]),np.array([c['lat']])
+        cache=el<=0 or horizon(lo,la,np.maximum(alt(lo,la),c['alt'])+3,az)[0]>el; R.append(dict(c,abri=True,lum=c['lum'] if c.get('lum')=='franche' else None) if cache else c)
+    return R
+EX,EY=60,75  # grille de l'ombre des nuages, même cadrage que relief3d.bin, du nord au sud
+class Ombre:
+    """Part du soleil direct (0 à 1) qui arrive au sol, montagnes mises à part : les nuages entre les sommets sont suivis en 3D vers le soleil,
+    ceux plus hauts que les sommets viennent des modèles, corrigés par la lumière vue sur les webcams."""
+    def __init__(s,C,d,cams):
+        from dem import alt; from soleil import sun,KX as MX; s.sun,s.MX=sun,MX
+        m=lambda a:np.log(np.tan(np.pi/4+np.radians(a)/2)); O,S,E,N=C.v['box']; x,y=np.meshgrid(np.linspace(O,E,EX),np.degrees(2*np.arctan(np.exp(np.linspace(m(N),m(S),EY)))-np.pi/2))
+        s.C=C; s.box=(O,S,E,N); s.d=d; s.P=np.c_[x.ravel(),y.ravel(),alt(x,y).ravel()+3]; s.obs(cams)
+    def obs(s,cams):
+        s.c=[c for c in cams if lumiere(c) is not None]; s.q=np.array([[c['lon'],c['lat'],c['alt']+3] for c in s.c],float).reshape(-1,3); s.y=np.array([lumiere(c) for c in s.c])
+        # un voile haut couvre tout le domaine : portée large, sans limite d'altitude (webcams cachées tour à tour, 24/12/2026)
+        s.k=lambda P: poids(P*[1,1,0],s.q*[1,1,0],np.full(len(s.q),.5),12.,1e6)
+    def haut(s,h,P):  # nuages au-dessus des sommets, selon les modèles
+        g=np.array(s.d['gh'][h],float).reshape(s.d['gy'],s.d['gx'])/100; O,S,E,N=s.box
+        x=np.clip((P[:,0]-O)/(E-O)*s.d['gx']-.5,0,s.d['gx']-1.001); y=np.clip((N-P[:,1])/(N-S)*s.d['gy']-.5,0,s.d['gy']-1.001); i,j=x.astype(int),y.astype(int); a,b=x-i,y-j
+        return g[j,i]*(1-a)*(1-b)+g[j,i+1]*a*(1-b)+g[j+1,i]*(1-a)*b+g[j+1,i+1]*a*b
+    def bas(s,A,t,P):  # nuages entre le sol et 3 600 m, sur le chemin du soleil
+        el,az=s.sun(t); el=max(el,np.radians(3)); r=0
+        for dz in range(75,2400,150):
+            L=dz/np.tan(el); z=P[:,2]+dz; r=r+s.C.lit(A,np.c_[P[:,0]+L*np.sin(az)/s.MX,P[:,1]+L*np.cos(az)/111320,z])*(z<=s.C.z[-1])
+        return np.exp(-r*min(2,1/np.sin(el)))
+    def __call__(s,h,A,t,k,P=None):
+        P=s.P if P is None else P; H=s.haut(h,P)
+        if k and len(s.c):  # ce que les nuages bas arrêtent déjà n'est pas compté une deuxième fois ; sous un nuage bas épais, on ne sait rien du ciel plus haut
+            h0,b=s.haut(h,s.q),s.bas(A,t,s.q); H=np.clip(H+k*(s.k(P)@np.where(b>.35,np.clip(s.y/np.maximum(b,.35),0,1)-h0,0)),0,1)
+        return H*s.bas(A,t,P)
 def plafond(c,cams,rayon=10.):
     """Altitude où placer le nuage au-dessus d'une webcam sous ciel couvert : il est plus haut que toutes les webcams voisines
     encore sous le plafond, et plus bas que la première qui en sort."""
@@ -33,7 +76,7 @@ def observations(cams,mf=()):
         elif v<60: o(0,1-v/100,.1); o(130,.25,.35); o(260,.1,.35)                    # bord de nuage, on devine le ciel
         else:                                                                    # au-dessus, ou ciel dégagé
             n,f={'bleu':(0,.1),'eclaircies':(.25,.35),'voile':(.3,.4)}[c['ciel']]
-            if c['mer'] or c.get('sol') or z>2600: n,f=0,.1                       # voile de cirrus, bien plus haut que le volume
+            if c['mer'] or c.get('sol') or c.get('lum')=='franche' or c.get('abri') or z>2600: n,f=0,.1                       # voile de cirrus, bien plus haut que le volume
             o(0,0,.08)
             for dz in (150,320,520): o(dz,n,f+dz/3000)
     for x in mf:  # l'humidité dit si la station est dans le nuage
@@ -65,7 +108,7 @@ def passe(OUT,now=None):
     d,v,w,m,pistes,som=[J(n) for n in('data','volume','webcams','mesures','pistes','sommets')]; T=lambda s: dt.datetime.fromisoformat(s)
     if v['t']!=d['t']: raise RuntimeError('volume et prévision décalés')
     age=lambda x:(now-T(x['t'])).total_seconds()/60
-    cams=dementis([c for c in w['c'] if age(c)<100]); vent=[x for x in m['vent'] if age(x)<75]
+    cams=abri(dementis([c for c in w['c'] if age(c)<100])); vent=[x for x in m['vent'] if age(x)<75]
     runs=json.load(open(__file__.replace('assimile.py','runs.json'))); nr=len(runs)
     P=np.array([p for r in runs for p in (r['p'][0],r['p'][2],r['p'][4])]+[[s[2],s[3],s[1]] for s in som],float); ns=len(P)-3*nr
     moy=lambda a: np.concatenate([a[:3*nr].reshape(nr,3).mean(1),a[3*nr:]]); etale=lambda a: np.concatenate([np.repeat(a[:nr],3),a[nr:]])
@@ -101,6 +144,9 @@ def passe(OUT,now=None):
     # durée de vie d'une correction, réglée sur le passé (16 au 23/12/2026) : une mer de nuages sous un ciel dégagé tient des heures alors que
     # les modèles la dissipent trop tôt ; les autres nuages changent vite, et les garder plus longtemps fait plus d'erreurs
     decroit=lambda e,tau=75: 0 if e<-35 else float(np.exp(-max(0,e-20)/tau)) if e<=(200 if tau==75 else 600) else 0
+    # un voile haut passe vite : au-delà d'une heure, ce que les webcams voyaient n'aide plus (journée du 24/12/2026 rejouée)
+    voile=lambda e: decroit(e,40) if e<=120 else 0
+    om=Ombre(C,d,cams) if 'gh' in d else None; out['ex'],out['ey']=EX,EY; tl=max([T(c['t']) for c in om.c],default=None) if om else None
     for h,t in enumerate(d['t']):
         k=decroit((T(t)-t0).total_seconds()/60,480 if tenace else 75) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60,180) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
@@ -119,6 +165,8 @@ def passe(OUT,now=None):
                 haut=moy(P[:,2])>=lim['alt']-20; r['M']=[i for i in r['M'] if haut[i]]
                 if lim['mer']: r['M']=sorted(set(r['M'])|{int(i) for i in np.where(haut&(moy(F)<.35))[0]})
             print(t[:16],'poids',round(k,2),'toutes les webcams dégagées à partir de',lim)
+        if om:  # par pas de 5 %, pour un fichier léger
+            e=om(h,N if k else A,T(t),voile((T(t)-tl).total_seconds()/60) if tl else 0); r['E']=base64.b64encode((np.rint(e*20)*5).astype('u1').tobytes()).decode()
         # les modèles lissent les crêtes et y sous-estiment le vent : on prend au moins celui de l'air libre à cette altitude
         # (23/12/2026 : 5 stations sur 6 à moins de 10 km/h de ce vent)
         u,x=np.array(v['u'][h],float),np.array(v['v'][h],float); fo=np.hypot(u,x); g=np.maximum(etale(B[7]),EXPO*C.lit(fo,P)); r['W']=np.rint(np.concatenate([g[:3*nr].reshape(nr,3).max(1),g[3*nr:]])).astype(int).tolist()

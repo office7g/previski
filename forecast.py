@@ -53,7 +53,7 @@ li,lar=latest(ICON),latest(ARO); ri,ra=P(li['reference_time']),P(lar['reference_
 loc=now.astimezone(TZ); d0=(loc+dt.timedelta(minutes=30)).date() if (loc+dt.timedelta(minutes=30)).hour<17 else loc.date()+dt.timedelta(1)  # à 16 h 30 les remontées ferment : on passe à demain
 want=[dt.datetime.combine(d0+dt.timedelta(d),dt.time(h),TZ).astimezone(UTC) for d in (0,1) for h in range(9,17)]
 nuit=[t for k in range(1,72) if (t:=now.replace(minute=0,second=0,microsecond=0)+dt.timedelta(hours=k))<want[-1] and t not in want]  # neige qui tombe entre les heures affichées
-vi=['cloud_base','cloud_cover','sunshine_duration','shortwave_radiation','relative_humidity_2m','temperature_2m','precipitation','wind_gusts_10m']
+vi=['cloud_base','cloud_cover','cloud_cover_mid','cloud_cover_high','sunshine_duration','shortwave_radiation','relative_humidity_2m','temperature_2m','precipitation','wind_gusts_10m']
 va=['cloud_cover_low','cloud_cover_mid','cloud_cover_high','relative_humidity_2m','temperature_2m','precipitation','wind_gusts_10m']
 def irun(t):  # dernier run contenant cette heure (les cumuls exigent t > run)
     r=ri
@@ -88,7 +88,7 @@ def lit(t):
 tombe={}
 for t,h in zip(nuit,N):
     if h: T=lap(h['temperature_2m'],ICON); tombe[t]=np.nan_to_num(h['precipitation'])*sf(T)*gonfle(T)
-rows=[]; times=[]; cum=0*z; avenir=[]; brut=[]; nmod=[]
+rows=[]; hauts=[]; times=[]; cum=0*z; avenir=[]; brut=[]; nmod=[]
 ramp=lambda x,a,b: np.clip((x-a)/(b-a),0,1)
 for t,i,a in zip(want,I,A):
     if i is None and a is None: continue
@@ -102,6 +102,8 @@ for t,i,a in zip(want,I,A):
     if a:
         l,m,h=[np.clip(a['cloud_cover_'+k]/100,0,1) for k in('low','mid','high')]; s=(1-l)*(1-.95*m)*(1-.45*h); S.append(s); B.append(.25+.75*s)
         F.append(l*ramp(a['relative_humidity_2m'],93,99.5)); T.append(lap(a['temperature_2m'],ARO)); W.append(a['wind_gusts_10m']*3.6); Pm.append(a['precipitation'])
+    # part du soleil qui traverse les nuages plus hauts que les sommets (le volume 3D s'arrête à 3 600 m)
+    hauts.append(np.nanmean([(1-.95*np.clip(q['cloud_cover_mid']/100,0,1))*(1-.45*np.clip(q['cloud_cover_high']/100,0,1)) for q in (i,a) if q],0)[n0:n1])
     brut.append([F[0] if i else np.nan*z,F[-1] if a else np.nan*z,W[0] if i else np.nan*z,W[-1] if a else np.nan*z]); nmod.append(len(F))
     doute=np.abs(F[0]-F[-1])*100  # écart entre les deux modèles sur le nuage
     # vent : au-delà de 35 à 50 km/h on suit le modèle le plus fort (16-23/12/2026, Boismint : 6 heures sur 12 à 60 km/h vues, au lieu de 2)
@@ -124,6 +126,7 @@ al=np.concatenate([pist,sm],2)[:,[0,1,2,3,4,5,6,7,8,10,11]]  # 9 : pluie, en dix
 out=dict(maj=now.isoformat(timespec='seconds'),icon=li['reference_time'],arome=lar['reference_time'],
  t=[t.isoformat() for t in times],v=np.rint(al).astype(int).tolist(),f72=np.rint(f72).astype(int).tolist(),f24=np.rint(f24).astype(int).tolist(),
  nm=nmod,av=avenir,  # neige attendue d'ici chaque heure, au point le mieux servi (cm)
+ gh=np.rint(np.nan_to_num(np.array(hauts),nan=1)*100).astype(int).tolist(),
  gx=GX,gy=GY,g=np.rint(np.stack([gr[:,3],gr[:,4],gr[:,9]],1)).astype(int).tolist())
 try:
     from match import etat

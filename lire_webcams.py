@@ -12,6 +12,7 @@ Q='''Webcam de montagne dans une station de ski. Décris seulement ce que montre
 "plafond_bas":true|false (true si une couche grise et uniforme couvre tout le ciel juste au-dessus de la caméra, coupe ou cache les sommets voisins, même si le disque pâle du soleil se devine à travers ; false si du ciel bleu ou un voile haut reste visible),
 "ciel":"bleu"|"eclaircies"|"voile"|"couvert"|"nuit" ("couvert" si plafond_bas ; "voile" seulement pour des nuages fins et hauts, bien au-dessus de tous les sommets, qui restent nets),
 "visibilite":0 à 100 (0 = purée de pois, 100 = on voit loin et net),"soleil_au_sol":true|false,
+"lumiere":"franche"|"voilee"|"plate" ("franche" si le soleil éclaire la neige avec des ombres sombres aux bords nets, ou un fort contraste entre pentes au soleil et pentes à l'ombre ; "voilee" si les ombres sont pâles, floues, presque effacées, sous un ciel laiteux ou gris clair ; "plate" si aucune ombre ne se voit nulle part),
 "mer_de_nuages":true|false (true si une nappe de nuages s'étend plus bas que la caméra, dans les vallées ou au loin sous les sommets),
 "neige":true|false (true si des flocons tombent),"note":"12 mots maximum, en français, seulement sur le ciel, les nuages et la visibilité, pas sur le décor"}'''
 def lire(path,modele=MODELE):
@@ -36,7 +37,7 @@ def ecrire(C,L,par,out=H+'/site/webcams.json'):
         if x.get('ciel_visible') is False and x.get('dans_le_nuage') is not True and (x.get('visibilite') or 0)>=45: print('pas de ciel sur l\'image',c[0]); continue   # caméra tournée vers le sol
         t=parsedate_to_datetime(c[3]); v=x.get('visibilite')
         if (now-t).total_seconds()>5400 or x.get('ciel') not in CIEL or not isinstance(v,(int,float)) or not 0<=v<=100: print('écartée',c[0],t,x); continue
-        n,lo,la,al=LIEU[c[0]]; r.append(dict(n=n,lon=lo,lat=la,alt=al,t=t.isoformat(),ciel=x['ciel'],vis=round(v),sol=x.get('soleil_au_sol') is True,mer=x.get('mer_de_nuages') is True,neige=x.get('neige') is True,note=str(x.get('note',''))[:120]))
+        n,lo,la,al=LIEU[c[0]]; r.append(dict(n=n,lon=lo,lat=la,alt=al,t=t.isoformat(),ciel=x['ciel'],vis=round(v),sol=x.get('soleil_au_sol') is True,mer=x.get('mer_de_nuages') is True,neige=x.get('neige') is True,lum=x.get('lumiere') if x.get('lumiere') in('franche','voilee','plate') else None,note=str(x.get('note',''))[:120]))
     json.dump(dict(par={'deepseek/deepseek-v4.1-flash-1214':'DeepSeek V4.1 Flash'}.get(par,par),c=r),open(out,'w'),ensure_ascii=False); print(len(r),'webcams écrites')
 if __name__=='__main__':
     C=toutes(); ms=sys.argv[1:] or [MODELE]
