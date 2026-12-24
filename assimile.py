@@ -83,7 +83,13 @@ def passe(OUT,now=None):
             ap.append([n for n,x in sorted(s.items(),key=lambda a:-a[1])[:2] if x>.25])
         out['src']=ap
     if vent:
-        V=np.array([[x['lon'],x['lat'],x['alt']] for x in vent],float); ev=np.full(len(V),.6); KV,KW=poids(P,V,ev,3.,300.),poids(G,V,ev,3.,300.); near=corr(V,P,1.5,200.)+1e-9; near/=near.sum(1,keepdims=True); tv=max(T(x['t']) for x in vent)
+        V=np.array([[x['lon'],x['lat'],x['alt']] for x in vent],float); ev=np.full(len(V),.6); near=corr(V,P,1.5,200.)+1e-9; near/=near.sum(1,keepdims=True); tv=max(T(x['t']) for x in vent)
+        # anémomètre posé sur un sommet : on le compare au vent prévu pour ce sommet, pas à la moyenne des pistes alentour, plus abritées
+        # (La Masse, 24/12/2026 : 20 à 25 km/h de trop alors que la mesure était là)
+        for j,x in enumerate(vent):
+            q=np.hypot((P[3*nr:,0]-x['lon'])*KX,(P[3*nr:,1]-x['lat'])*KY); i=int(np.argmin(q))
+            if q[i]<.7 and abs(P[3*nr+i,2]-x['alt'])<60: near[j]=0; near[j,3*nr+i]=1; ev[j]=.4
+        KV,KW=poids(P,V,ev,3.,300.),poids(G,V,ev,3.,300.)
     tp=[x for x in mf if x.get('T') is not None]
     if tp:
         VT=np.array([[x['lon'],x['lat'],x['alt']] for x in tp],float); KT=poids(P,VT,np.full(len(tp),.5),12.,500.); tt=max(T(x['t']) for x in tp)
