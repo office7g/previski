@@ -134,8 +134,8 @@ out=dict(maj=now.isoformat(timespec='seconds'),icon=li['reference_time'],arome=l
  gx=GX,gy=GY,g=np.rint(np.stack([gr[:,3],gr[:,4],gr[:,9]],1)).astype(int).tolist())
 try:
     from match import etat
-    e=etat(runs,som)
-    if e: out['o']=e; out['om']=dt.datetime.now(UTC).isoformat(timespec='seconds')
+    rm={}; e=etat(runs,som,rm=rm)
+    if e: out['o']=e; out['r']=rm; out['om']=dt.datetime.now(UTC).isoformat(timespec='seconds')
     print('ouverture:', 'lue' if e else 'non fiable, laissée vide')
 except Exception as x: print('ouverture illisible :',x)
 os.makedirs(OUT,exist_ok=True); json.dump(out,open(OUT+'/data.json','w'),separators=(',',':'))

@@ -25,9 +25,10 @@ def meteo():
         print('calcul météo en échec, on garde la version en ligne')
         if not d: sys.exit('aucune prévision disponible')
     from match import etat
-    try: e=etat(json.load(open(H+'/runs.json')),json.load(open(H+'/sommets.json')))
+    rm={}
+    try: e=etat(json.load(open(H+'/runs.json')),json.load(open(H+'/sommets.json')),rm=rm)
     except Exception as x: print('ouvertures illisibles :',x); e=None
-    if e: d['o']=e; d['om']=now.isoformat(timespec='seconds')
+    if e: d['o']=e; d['r']=rm; d['om']=now.isoformat(timespec='seconds')
     ecrire('data.json',d); print('météo inchangée, ouvertures', 'relues' if e else 'gardées')
 def volume():
     from volume import M,ecrit
@@ -78,6 +79,6 @@ try:
     note(OUT,now)
 except Exception as e: print('historique en échec :',repr(e)[:200])
 # numéro de version : la page et l'appli hors ligne ne mélangent jamais deux versions du code
-code=['index.html','app.js','3d.js','sw.js']; V=hashlib.sha256(b''.join(open(f'{OUT}/{n}','rb').read() for n in code)).hexdigest()[:10]
+code=['index.html','app.js','3d.js','trajet.js','sw.js']; V=hashlib.sha256(b''.join(open(f'{OUT}/{n}','rb').read() for n in code)).hexdigest()[:10]
 for n in code:
     s=open(f'{OUT}/{n}',encoding='utf-8').read(); open(f'{OUT}/{n}','w',encoding='utf-8').write(s.replace('__V__',V))

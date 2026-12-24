@@ -38,9 +38,10 @@ def sommets(som,R):
         s=[e[0] for a in ACCES[x[0]] for e in R.get((a[:4],a[4:].strip()),[])]
         out.append(max(s) if s else -1)
     return out
-def etat(runs,som,txt=None):
-    """None si le site est illisible ou si presque tout est fermé (soir, nuit)."""
-    P,R=table(lire(txt)); o=pistes(runs,P); m=sommets(som,R); vus=[x for x in o if x>=0]
+def etat(runs,som,txt=None,rm=None):
+    """None si le site est illisible ou si presque tout est fermé (soir, nuit).
+    rm reçoit l'état de chaque remontée : « vallée|nom » -> 0 fermée, 1 prévue, 2 ouverte"""
+    P,R=table(lire(txt)); rm is not None and rm.update({v.strip()+'|'+k:max(x[0] for x in e) for (v,k),e in R.items()}); o=pistes(runs,P); m=sommets(som,R); vus=[x for x in o if x>=0]
     return o+m if len(vus)>150 and sum(x>0 for x in vus)>.25*len(vus) else None
 if __name__=='__main__':
     runs=json.load(open('runs.json')); som=json.load(open('sommets.json')); e=etat(runs,som,open('/tmp/l3v/o.html').read()); n=len(runs)
