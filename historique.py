@@ -5,7 +5,7 @@ H=os.path.dirname(os.path.abspath(__file__))
 def lignes(OUT,now):
     J=lambda n: json.load(open(f'{OUT}/{n}.json')); d,w,m,c,s=[J(n) for n in('data','webcams','mesures','ciel3d','sommets')]; L=[]; p=H+'/prevision_brute.json'
     if os.path.exists(p): L.append(json.load(open(p)))   # seulement quand la météo vient d'être recalculée
-    L.append(dict(k='webcams',c=[[x['n'],x['t'],x['ciel'],x['vis'],x['sol'],x['mer']] for x in w['c']]))
+    L.append(dict(k='webcams',c=[[x['n'],x['t'],x['ciel'],x['vis'],x['sol'],x['mer'],x.get('nb') if x.get('afft')==x['t'] else None] for x in w['c']]))
     L.append(dict(k='mesures',vent=[[x['n'],x['t'],x['moy'],x['raf']] for x in m['vent']],mf=[[x['n'],x['t'],x['T'],x['hum'],x['raf'],x['neige']] for x in m.get('mf',[])],neige=[[x['s'],x['maj'],x['l']] for x in m['neige']]))
     nr=len(d['v'][0][0])-len(s); aff=[]
     for h,t in enumerate(d['t']):   # ce que la page affiche pour les sommets, sur les 6 heures à venir
