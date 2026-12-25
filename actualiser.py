@@ -68,13 +68,15 @@ def ombre():  # ne dépend que de la date : refaite une fois par jour
     if not(a and b and a.get('c')==b.get('c')==code and a['j']==b['j']==jour):
         a,b=o.calcule(dt.date.fromisoformat(jour)); a['c']=b['c']=code; print('ombre du relief calculée pour le',jour)
     ecrire('ombre.json',a); ecrire('ombre3d.json',b)
+STABLE=18   # minutes : une webcam dont les 3 dernières lectures disent la même chose n'est relue qu'une image sur deux (coût -21 %, 24 et 25/12/2026)
 def webcam():
     from webcams import toutes,LIEU; import lire_webcams as l
-    d=ancien('webcams.json') or {'c':[]}; vu={x['n']:x for x in d['c']}; C=toutes(); garde=[]; lire=[]
+    d=ancien('webcams.json') or {'c':[]}; vu={x['n']:x for x in d['c']}; C=toutes(); garde=[]; lire=[]; saute=set()
     for c in C:
         x=vu.get(LIEU[c[0]][0])
         if not c[1] or not c[3]: print('image absente',c[0],c[2]); garde+=[x] if x else []
         elif x and dt.datetime.fromisoformat(x['t'])==parsedate_to_datetime(c[3]): garde.append(x)
+        elif x and x.get('st',0)>=3 and 0<(parsedate_to_datetime(c[3])-dt.datetime.fromisoformat(x['t'])).total_seconds()<STABLE*60: garde.append(x); saute.add(c[0])
         elif (now-parsedate_to_datetime(c[3])).total_seconds()<5400: lire.append(c)
     L={}
     def f(c):
@@ -82,13 +84,15 @@ def webcam():
         except Exception as e: print('lecture en échec',c[0],repr(e)[:150]); return 0
     with ThreadPoolExecutor(12) as ex: cout=sum(ex.map(f,lire))
     p=OUT+'/webcams.json'; l.ecrire(lire,L,l.MODELE,p); n=json.load(open(p)); faits={x['n'] for x in n['c']}
+    for x in n['c']:   # st : nombre de lectures de suite au même ciel et à la même lumière
+        v=vu.get(x['n']) or {}; x['st']=v.get('st',1)+1 if (v.get('ciel'),v.get('lum'))==(x.get('ciel'),x.get('lum')) else 1
     n['c']+=[x for x in garde if x['n'] not in faits]+[vu[LIEU[c[0]][0]] for c in lire if c[0] not in L and LIEU[c[0]][0] in vu]
     ordre=[v[0] for v in LIEU.values()]; n['c'].sort(key=lambda x:ordre.index(x['n']))
     try:
         from affluence import ajouter
-        ajouter(n['c'],{c[0]:c[1] for c in C if c[1]},vu,LIEU)
+        ajouter(n['c'],{c[0]:c[1] for c in C if c[1] and c[0] not in saute},vu,LIEU)
     except Exception as e: print('affluence en échec :',repr(e)[:200])
-    ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, coût {cout:.6f} $')
+    ecrire('webcams.json',n); print(f'{len(lire)} images nouvelles, {len(saute)} non relues (ciel stable), coût {cout:.6f} $')
 meteo()
 try: soir()
 except Exception as e: print('ouvertures du soir en échec :',repr(e)[:200])
