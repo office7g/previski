@@ -9,6 +9,7 @@ SOL={'bleu':.9,'eclaircies':.6,'voile':.45,'couvert':.05}
 def soleil(c):
     s=SOL[c['ciel']]*(.4 if c['vis']<45 else 1)+(.2 if c.get('sol') and c['ciel'] in('eclaircies','voile') else 0)
     # les ombres sur la neige disent mieux que le ciel si le soleil passe (24/12/2026 : nettes à 11 h et 14 h, presque effacées à 12 h et 13 h)
+    if c.get('lum')=='plate' and c['ciel']=='eclaircies' and not c.get('abri'): s=min(s,.5)   # aucune ombre alors que le soleil devrait donner : pas « soleil »
     return max(s,.8) if c.get('lum')=='franche' and c['ciel']!='couvert' else min(s,.4) if c.get('lum')=='voilee' else s
 # part du soleil direct qui arrive au sol d'après une webcam, ou None si on ne peut pas savoir
 def lumiere(c):
@@ -16,13 +17,16 @@ def lumiere(c):
     if c.get('lum')=='franche': return .95
     if c.get('lum')=='voilee': return .35
     if c['ciel']=='couvert': return .1
+    # à l'ombre d'une montagne sous un ciel partagé, rien ne dit si le soleil passe ailleurs : la compter ensoleillée se trompait (16 au 24/12/2026 :
+    # écart 0,071 -> 0,053 à 9 h et 10 h sur les webcams au soleil, 0,154 -> 0,139 une heure après)
+    if c.get('abri') and c['ciel']=='eclaircies': return None
     return None if c.get('lum')=='plate' else {'bleu':.95,'eclaircies':.8,'voile':.4}[c['ciel']]
 def abri(cams):
     """Une webcam déjà à l'ombre d'une montagne ne peut pas voir d'ombres nettes : ni de soleil au sol : on oublie alors ce qu'elle dit de la lumière."""
     from dem import alt; from soleil import sun,horizon; R=[]
     for c in cams:
         el,az=sun(dt.datetime.fromisoformat(c['t'])); lo,la=np.array([c['lon']]),np.array([c['lat']])
-        cache=el<=0 or horizon(lo,la,np.maximum(alt(lo,la),c['alt'])+3,az)[0]>el; R.append(dict(c,abri=True,lum=c['lum'] if c.get('lum')=='franche' else None) if cache else c)
+        cache=el<=0 or horizon(lo,la,np.maximum(alt(lo,la),c['alt'])+3,az)[0]>el; R.append(dict(c,abri=True,lum=c['lum'] if c.get('lum') in('franche','voilee') else None) if cache else c)
     return R
 def garde(e):
     """Poids de la lumière vue par les webcams face aux modèles (ensemble.py), selon l'âge en minutes. Neuf jours rejoués (16 au 24/12/2026), webcam
