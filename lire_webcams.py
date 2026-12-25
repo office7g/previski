@@ -15,24 +15,21 @@ Q='''Webcam de montagne dans une station de ski. Décris seulement ce que montre
 "lumiere":"franche"|"voilee"|"plate" ("franche" si le soleil éclaire la neige avec des ombres sombres aux bords nets, ou un fort contraste entre pentes au soleil et pentes à l'ombre ; "voilee" si les ombres sont pâles, floues, presque effacées, sous un ciel laiteux ou gris clair ; "plate" si aucune ombre ne se voit nulle part),
 "mer_de_nuages":true|false (true si une nappe de nuages s'étend plus bas que la caméra, dans les vallées ou au loin sous les sommets),
 "neige":true|false (true si des flocons tombent),"note":"12 mots maximum, en français, seulement sur le ciel, les nuages et la visibilité, pas sur le décor"}'''
-# Posée à part, avec la recherche des ombres d'abord : noyée dans la grande question, la même lecture voyait du soleil sur 22 images voilées sur 55,
-# contre 4 à 7 ici (79 images classées à l'œil, 25/12/2026). Du 16 au 23/12, « soleil ou pas » faux sur une webcam cachée : 21 -> 14 %, et 33 -> 27 % une heure après. Des modèles 3 à 60 fois plus chers ne corrigeaient pas l'erreur avec la grande question.
-QL='''Panorama d'une webcam de station de ski. Une seule question : la lumière directe du soleil atteint-elle la neige ?
-Cherche les ombres portées : skieurs, poteaux, pylônes, bâtiments, sapins, bosses. Regarde aussi le disque du soleil : est-il net, ou noyé dans un halo ou un voile ?
-Le ciel peut être bleu par endroits alors que le soleil est caché : ne te fie pas au ciel. Une neige claire sans ombre portée est une neige sous un voile.
-Réponds uniquement par un objet JSON : {"ombres":"ce que tu vois, 15 mots maximum","lumiere":"franche"|"voilee"|"plate"}
-"franche" : ombres portées sombres aux bords nets, ou limite nette entre pentes au soleil et pentes à l'ombre. "voilee" : ombres pâles ou floues. "plate" : aucune ombre portée.'''
+# Reposée à part quand la grande question répond « franche », seul cas où elle se trompe souvent. Étude du 25/12/2026 (23 modèles, 16 questions, images classées
+# à l'œil) : une question courte, une note plutôt qu'un choix et une image de 1920 points font mieux que tout modèle plus cher. Sur 53 images jamais utilisées
+# pour le réglage : 2 faux soleils sur 128 lectures et 12 oublis sur 84, contre 11 sur 64 et 10 sur 42 avec la version longue essayée le matin.
+QL='''Webcam de ski. Combien le soleil direct éclaire-t-il la neige, d'après les ombres portées ? Réponds en JSON : {"soleil":0 à 100} (0 = aucune ombre, 30 = ombres pâles ou floues, 100 = ombres sombres et nettes)'''
+def encode(path,cote):
+    im=Image.open(path).convert('RGB'); im.thumbnail((cote,cote)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); return base64.b64encode(b.getvalue()).decode()
 def demande(image,q,modele):
     body=dict(model=modele,temperature=0,max_tokens=1500,reasoning={'enabled':False},usage={'include':True},messages=[dict(role='user',content=[dict(type='text',text=q),dict(type='image_url',image_url=dict(url='data:image/jpeg;base64,'+image))])])
     r=urllib.request.Request('https://openrouter.ai/api/v1/chat/completions',json.dumps(body).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+os.environ.get('OPENROUTER_API_KEY','ajoutee-par-le-proxy')})
     j=json.load(urllib.request.urlopen(r,timeout=60)); t=j['choices'][0]['message']['content']; return json.loads(t[t.index('{'):t.rindex('}')+1]),j.get('usage',{}).get('cost') or 0
 def lire(path,modele=MODELE):
-    im=Image.open(path).convert('RGB'); im.thumbnail((1280,1280)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); image=base64.b64encode(b.getvalue()).decode()
-    x,prix=demande(image,Q,modele)
-    if x.get('lumiere')=='franche':   # seul cas où elle se trompe souvent ; reposer la question partout n'apporte rien de plus et coûte trois fois plus
+    x,prix=demande(encode(path,1280),Q,modele)
+    if x.get('lumiere')=='franche':
         try:
-            y,p=demande(image,QL,modele); prix+=p
-            if y.get('lumiere') in('franche','voilee','plate'): x['lumiere']=y['lumiere']
+            y,p=demande(encode(path,1920),QL,modele); prix+=p; n=float(y['soleil']); x['lumiere']='franche' if n>=50 else 'voilee' if n>=20 else 'plate'
         except Exception as e: print('question sur les ombres sans réponse',path,repr(e)[:120])   # on garde la réponse de la grande question
     x['ciel']={'blue':'bleu','ciel bleu':'bleu'}.get(x.get('ciel'),x.get('ciel'))   # variantes que le modèle écrit parfois
     if x.get('ciel')!='nuit' and isinstance(x.get('visibilite'),(int,float)):   # sous 45 sur 100, la suite du calcul met la webcam dans le nuage
