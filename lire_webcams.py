@@ -19,6 +19,10 @@ Q='''Webcam de montagne dans une station de ski. Décris seulement ce que montre
 # à l'œil) : une question courte, une note plutôt qu'un choix et une image de 1920 points font mieux que tout modèle plus cher. Sur 53 images jamais utilisées
 # pour le réglage : 2 faux soleils sur 128 lectures et 12 oublis sur 84, contre 11 sur 64 et 10 sur 42 avec la version longue essayée le matin.
 QL='''Webcam de ski. Combien le soleil direct éclaire-t-il la neige, d'après les ombres portées ? Réponds en JSON : {"soleil":0 à 100} (0 = aucune ombre, 30 = ombres pâles ou floues, 100 = ombres sombres et nettes)'''
+# un second modèle, tout aussi peu cher, doit voir les ombres lui aussi : sous le voile fin du 25/12 au matin, chacun se trompait seul mais pas sur les mêmes images
+# (faux soleils 3 -> 0 sur 115, oublis inchangés, 6 sur 56)
+CONFIRME='tencent/hy4.1-flash'
+QC='''Webcam de ski. Vois-tu sur la neige des ombres portées par le soleil ? Réponds en JSON : {"lumiere":"franche" (ombres sombres et nettes)|"voilee" (ombres pâles ou floues)|"plate" (aucune ombre)}'''
 def encode(path,cote):
     im=Image.open(path).convert('RGB'); im.thumbnail((cote,cote)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); return base64.b64encode(b.getvalue()).decode()
 def demande(image,q,modele):
@@ -29,8 +33,11 @@ def lire(path,modele=MODELE):
     x,prix=demande(encode(path,1280),Q,modele)
     if x.get('lumiere')=='franche':
         try:
-            y,p=demande(encode(path,1920),QL,modele); prix+=p; n=float(y['soleil']); x['lumiere']='franche' if n>=50 else 'voilee' if n>=20 else 'plate'
-        except Exception as e: print('question sur les ombres sans réponse',path,repr(e)[:120])   # on garde la réponse de la grande question
+            grande=encode(path,1920); y,p=demande(grande,QL,modele); prix+=p; n=float(y['soleil']); x['lumiere']='franche' if n>=50 else 'voilee' if n>=20 else 'plate'
+            if n>=50:
+                y,p=demande(grande,QC,CONFIRME); prix+=p
+                if y.get('lumiere') in('voilee','plate'): x['lumiere']='voilee'
+        except Exception as e: print('question sur les ombres sans réponse',path,repr(e)[:120])   # on garde la dernière réponse obtenue
     x['ciel']={'blue':'bleu','ciel bleu':'bleu'}.get(x.get('ciel'),x.get('ciel'))   # variantes que le modèle écrit parfois
     if x.get('ciel')!='nuit' and isinstance(x.get('visibilite'),(int,float)):   # sous 45 sur 100, la suite du calcul met la webcam dans le nuage
         if x.get('dans_le_nuage') is True: x['ciel']='couvert'; x['visibilite']=min(x['visibilite'],40)
