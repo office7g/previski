@@ -203,7 +203,13 @@ def dementis(cams,rayon=8.):
     """Plafond bas lu à tort sous un voile épais : une webcam voisine, à la même hauteur ou un peu plus basse (200 m au plus), voit
     loin sous un ciel haut. Le nuage gris est donc au-dessus des sommets."""
     haut=lambda c: any(q['ciel'] not in('couvert','nuit') and q['vis']>=60 and -200<=q['alt']-c['alt']<=50 and np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<rayon for q in cams)
-    return [dict(c,ciel='voile') if c['ciel']=='couvert' and c['vis']>=60 and haut(c) else c for c in cams]
+    # objectif givré : la caméra ne voit rien, mais toutes ses voisines (à 4 km au plus) voient loin sous un ciel ouvert, une plus bas (250 m au plus)
+    # et une à sa hauteur ou plus haut : un vrai nuage, même mince (Roc des 3 Marches, 23/12), en couvrirait une ou n'aurait personne de dégagé dessous.
+    # Pointe du Bouchet, 25/12/2026 : même givre toute la journée, comptée dans le nuage (70 %) alors que Caron, à la même hauteur, était au soleil
+    def aveugle(c):
+        V=[q for q in cams if q is not c and q['ciel']!='nuit' and q['alt']>=c['alt']-250 and np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<4]
+        return c['ciel']=='couvert' and c['vis']<45 and any(q['alt']<c['alt'] for q in V) and any(q['alt']>=c['alt'] for q in V) and all(q['ciel']!='couvert' and q['vis']>=80 for q in V)
+    return [dict(c,ciel='voile') if c['ciel']=='couvert' and c['vis']>=60 and haut(c) else c for c in cams if not aveugle(c)]
 def limite(cams):
     """Altitude à partir de laquelle toutes les webcams sont dégagées, s'il y en a au moins trois et si une plus basse ne l'est pas."""
     L=sorted((c for c in cams if c['ciel']!='nuit'),key=lambda c:-c['alt']); H=[]
