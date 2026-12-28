@@ -118,6 +118,10 @@ const b=L[0],F=IT.filter(o=>bonNiveau(o)&&ok(o)),m=F.length?Math.max(...F.map(o=
 const m0=clair(h),mm=m0&&Math.abs(new Date(D.t[h])-new Date(m0.t))<3e6?m0:null;$('mer').hidden=!mm;if(mm)$('mer').textContent=`À partir de ${mm.alt} m, les ${mm.n} webcams sont dégagées${mm.mer?', au-dessus des nuages':''} (${hm(mm.t)}).`;
 const r=MES?Math.max(0,...MES.neige.map(x=>x.risque||0)):0,f=Math.max(...IT.filter(o=>!o.zone).map(o=>D.f72[o.i])),fa=(D.av||[])[h]||0;$('ava').hidden=r<3&&st.mode!=='ne';$('ava').innerHTML=(st.mode==='ne'?`${f+fa<15?'Pas de vraie poudreuse : ':'Neige fraîche au mieux : '}${f} cm tombés en 72 h${fa?`, ${fa} cm de plus attendus d'ici là`:''}. `:'')+(r?`Avalanches : risque ${r} sur 5. <a href="https://meteofrance.com/meteo-montagne">Bulletin</a>`:'');
 $('dit').textContent=b?`${Maj(quand(h))}. ${L.map(x=>`${x.o.n}, ${Math.round(x.n)} sur 100`).join(' ; ')}.`:$('props').innerText}
+// --- quand partir : les deux heures les plus ensoleillées de la journée affichée (apprise.py), et la meilleure zone à ce moment-là
+function moment(){const p=$('cr'),t0=D.t[st.h],c=Z&&Z.cr&&Z.cr[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris'}).format(new Date(t0))],H=k=>parseInt(pf(D.t[k],{hour:'numeric'})),k=c?D.t.findIndex((t,k)=>dj(t)===dj(t0)&&H(k)===c.h):-1,J=jour(t0),auj=J==="aujourd'hui",fin=c&&new Date(D.t[k]).getTime()+72e5;
+p.hidden=k<0||auj&&Date.now()>fin-36e5;if(p.hidden)return;const beau=c.min>=70||c.moy>=80&&c.s-c.moy<10,gris=c.s<30,la=auj&&Date.now()>=new Date(D.t[k]).getTime(),q=la?`maintenant, jusqu'à ${c.h+2}\u00a0h`:`de ${c.h} à ${c.h+2}\u00a0h`,b=best(k),z=b?` Vise ${nom(b)}.`:'',ve=b&&v(k,7,b.i)>=60?' Mais vent fort prévu.':'';
+rend('cr',`<${beau?'div':`button data-h="${k}"`} class="cr">${ic(beau?'soleil':gris?'gris':'soleil')}<span><strong>${beau?'Soleil toute la journée':gris?`Ciel gris, un peu mieux ${q}`:`Meilleur créneau : ${q}`}</strong><em>${beau?'Pars quand tu veux.':`Le plus de soleil ${auj?'à venir':J==='demain'?'de demain':'de '+J}.${z}`}${beau?'':ve}</em></span></${beau?'div':'button'}>`)}
 // --- coupe : couche de nuages par altitude, et sommets qui en sortent
 function coupe(){const h=st.h,z=Z&&Z.h[h],p=z&&z.p,A=Z&&Z.z;$('coupe').hidden=!p||!A;if(!p||!A)return;const mx=Math.max(...p),K=p.map((x,k)=>k).filter(k=>p[k]>=Math.max(25,.6*mx)),vu=z.C&&z.C.some(x=>x>=40),src=vu?'prévu, corrigé par les webcams':'prévu';
 $('cot').textContent=`Nuages par altitude, ${hr(D.t[h])}`;$('cop').textContent=(K.length?`Nuages surtout entre ${A[K[0]]-75} et ${A[K[K.length-1]]+75} m, sur ${mx} % du domaine au plus fort`:mx>=10?'Quelques bancs de nuages, sans vraie couche':'Pas de couche de nuages en vue sur le domaine')+` (${src}).`;$('cog').hidden=mx<10;if(mx<10)return;dessine()}
@@ -194,12 +198,12 @@ function onglet(x,hist=true){if(hist&&x!==st.v)history.pushState({v:x},'');st.v=
 const feuille=d=>{if(d.open)return;d.showModal();d.firstElementChild.scrollTop=0;history.pushState({v:st.v,f:1},'')},ferme=()=>{if(history.state&&history.state.f)history.back();else baisse()},baisse=()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();if(st.open!==null){st.open=null;if(voitCarte())carte()}};
 function zone(i){st.open=+i;remplit();feuille($('dz'));if(voitCarte())carte()}
 function remplit(){$('dzt').textContent=IT[st.open].n;rend('zc',fiche(st.open))}
-function tout(){suite();forfait();$('sl').hidden=!st.dep;$('slt').textContent=`Ne montrer que ${st.dep}`;segs();resume();heures();tete();coupe();liste();programme();if(st.open!==null)remplit();if(st.mini!==null)mini(st.mini);if(voitCarte())carte()}
+function tout(){suite();forfait();$('sl').hidden=!st.dep;$('slt').textContent=`Ne montrer que ${st.dep}`;segs();resume();heures();tete();moment();coupe();liste();programme();if(st.open!==null)remplit();if(st.mini!==null)mini(st.mini);if(voitCarte())carte()}
 function change(){garde();st.n=8;tout()}
 const on=(id,at,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest(`[data-${at}]`);if(b&&D)f(b.dataset[at],b)}),heure=k=>{st.h=+k;tout()};
 on('hours','h',heure);on('pl','h',heure);on('jours','j',j=>{const H=parseInt(hr(D.t[st.h])),c=D.t.map((t,k)=>k).filter(k=>dj(D.t[k])===j);heure(c.sort((a,b)=>Math.abs(parseInt(hr(D.t[a]))-H)-Math.abs(parseInt(hr(D.t[b]))-H))[0])});
 $('mode').addEventListener('change',e=>{st.mode=e.target.value;change()});
-on('ls','i',zone);on('props','i',zone);on('zc','h',heure);$('coz').addEventListener('click',()=>zone($('coz').dataset.i));
+on('ls','i',zone);on('props','i',zone);on('zc','h',heure);on('cr','h',heure);$('coz').addEventListener('click',()=>zone($('coz').dataset.i));
 $('choisir').addEventListener('click',()=>feuille($('dc')));
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))ferme()});d.addEventListener('cancel',e=>{e.preventDefault();ferme()});
 // sur iPhone, la page derrière ne doit pas défiler ; tirer la feuille vers le bas, quand elle est en haut, la ferme

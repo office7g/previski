@@ -61,6 +61,16 @@ def ensemble():  # part de soleil selon quatre modèles, refaite dès que l'un d
         try: e=ecrit(t,runs,OUT+'/ensemble.json'); print('ensemble recalculé,',sum(x is not None for x in e['p']),'heures',runs)
         except Exception as x: print('ensemble en échec :',repr(x)[:200])
     if e and e['t']==t: ecrire('ensemble.json',e)
+def apprentissage():  # modèles lus aux webcams de l'apprentissage : sert seulement à noter la correction apprise dans l'historique
+    from apprise import derniers,modeles
+    T=[x for x in json.load(open(OUT+'/data.json'))['t'] if x[:10]==now.astimezone(ZoneInfo('Europe/Paris')).date().isoformat()]; e=ancien('modeles.json'); runs=derniers() if T else None
+    if T and (not e or e.get('t')!=T or e['run']!=runs): e=modeles(T,runs); print('modèles de l\'apprentissage relus',runs)
+    if e: ecrire('modeles.json',e)
+def meilleur():  # meilleur créneau de ski de chaque jour, d'après la moyenne des quatre modèles sur tout le domaine
+    from apprise import creneau
+    c=json.load(open(OUT+'/ciel3d.json')); e=json.load(open(OUT+'/ensemble.json')); d=json.load(open(OUT+'/data.json'))
+    if e['t']!=d['t']: raise RuntimeError('ensemble et prévision décalés')
+    c['cr']=creneau(e['t'],[None if g is None else sum(g)/len(g)/100 for g in e['g']],now,(ancien('ciel3d.json') or {}).get('cr')); ecrire('ciel3d.json',c); print('meilleur créneau',c['cr'])
 def ombre():  # ne dépend que de la date : refaite une fois par jour
     import ombre as o
     jour=json.load(open(OUT+'/data.json'))['t'][0][:10]; code=hashlib.sha256(b''.join(open(f'{H}/{n}','rb').read() for n in('ombre.py','soleil.py','runs.json'))).hexdigest()[:10]
@@ -119,6 +129,10 @@ try:
     from assimile import passe
     passe(OUT,now)
 except Exception as e: print('correction 3D en échec :',repr(e)[:200]); a=ancien('ciel3d.json') or {}; ecrire('ciel3d.json',a if a.get('t')==json.load(open(OUT+'/data.json'))['t'] else {'h':{}})
+try: meilleur()
+except Exception as e: print('meilleur créneau en échec :',repr(e)[:200])
+try: apprentissage()
+except Exception as e: print('apprentissage en échec :',repr(e)[:200])
 try:
     from historique import note
     note(OUT,now)

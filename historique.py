@@ -12,6 +12,13 @@ def lignes(OUT,now):
         z=c.get('h',{}).get(str(h),{}) if c.get('t')==d['t'] else {}; v=d['v'][h]
         if 0<=(__import__('datetime').datetime.fromisoformat(t)-now).total_seconds()<21600: aff.append([t,(z.get('F') or v[4])[nr:],(z.get('S') or v[3])[nr:],(z.get('W') or v[7])[nr:]])
     if aff: L.append(dict(k='affiche',noms=[x[0] for x in s],h=aff))
+    if c.get('cr'): L.append(dict(k='creneau',j=c['cr']))
+    try:   # correction apprise, pas affichée : [heure visée, soleil appris, correction] pour les 4 heures à venir, à comparer plus tard au calcul en ligne
+        from apprise import previsions; from assimile import garde,abri,dementis; import datetime as dt
+        q=J('modeles'); cs=abri(dementis([x for x in w['c'] if (now-dt.datetime.fromisoformat(x['t'])).total_seconds()<6000])); X=previsions(q,cs,now,garde)
+        a=[[t,round(x[0],3),round(x[1],3)] for t,x in zip(q['t'],X) if x and 0<=(dt.datetime.fromisoformat(t)-now).total_seconds()<14400]
+        if a: L.append(dict(k='apprise',h=a))
+    except Exception as e: print('correction apprise non notée :',repr(e)[:200])
     return [dict(x,vu=now.isoformat(timespec='seconds')) for x in L]
 def api(m,u,b=None):
     r=urllib.request.Request('https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/'+u,json.dumps(b).encode() if b else None,{'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],'Accept':'application/vnd.github+json'},method=m); return json.load(urllib.request.urlopen(r,timeout=30))
