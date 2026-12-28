@@ -1,14 +1,16 @@
-"""Part du soleil direct qui arrive au sol selon quatre modèles gratuits, moyennés -> ensemble.json.
+"""Part du soleil direct qui arrive au sol selon cinq modèles gratuits, moyennés -> ensemble.json.
 Choisis sur neuf jours rejoués (16 au 24/12/2026, 19 webcams) : à 2 et 3 h l'écart moyen tombe de 0,35 pour l'ancien calcul à 0,22.
 C'est le rayonnement direct prévu, plutôt que l'empilement des couches de nuages, qui fait l'essentiel du gain.
-MétéoSuisse ICON-CH1, DWD ICON-D2, ItaliaMeteo ICON-2I, KNMI HARMONIE, via le dépôt ouvert Open-Meteo sur S3."""
+MétéoSuisse ICON-CH1, DWD ICON-D2, ItaliaMeteo ICON-2I, KNMI HARMONIE, Met Office 10 km, via le dépôt ouvert Open-Meteo sur S3.
+Le modèle britannique est ajouté le 28/12/2026 : sur 141 jours d'hiver, face à trois modèles seulement, écart 0,108 -> 0,102 à 2 h et 0,121 -> 0,112 à 3 h ;
+avec les prévisions vraiment publiées du 22 au 28/12, face aux quatre : 0,137 -> 0,132 et 0,146 -> 0,138."""
 import datetime as dt,json,os,urllib.request,numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from distant import ouvre
 from soleil import sun
 H=os.path.dirname(os.path.abspath(__file__)); BOX=(6.46,45.235,6.70,45.445); GX,GY=20,25  # même grille que data.json
 NU=['cloud_cover_mid','cloud_cover_high','cloud_cover_low']
-M={'meteoswiss_icon_ch1':(3,['direct_radiation']+NU),'dwd_icon_d2_native':(3,['direct_radiation']+NU),'italia_meteo_arpae_icon_2i':(12,['direct_radiation']+NU),'knmi_harmonie_arome_europe':(1,['shortwave_radiation'])}
+M={'meteoswiss_icon_ch1':(3,['direct_radiation']+NU),'dwd_icon_d2_native':(3,['direct_radiation']+NU),'italia_meteo_arpae_icon_2i':(12,['direct_radiation']+NU),'knmi_harmonie_arome_europe':(1,['shortwave_radiation']),'ukmo_global_deterministic_10km':(6,['direct_radiation']+NU)}
 D2='dwd_icon_d2_native'
 def tourne(lon,lat,pole,lon0):  # longitude et latitude sur une grille tournée
     p=np.radians(pole); l=np.radians(np.asarray(lon)-lon0); f=np.radians(lat)
@@ -16,6 +18,7 @@ def tourne(lon,lat,pole,lon0):  # longitude et latitude sur une grille tournée
 def ij(m,lo,la):
     if m=='meteoswiss_icon_ch1': x,y=tourne(lo,la,43,10); return (x+6.46)/.01,(y+4.06)/.01
     if m=='knmi_harmonie_arome_europe': x,y=tourne(lo,la,35,-8); return (x+13.5)/.05,(y+13.6)/.05
+    if m=='ukmo_global_deterministic_10km': return (lo+180)/.140625,(la+90)/.09375
     return (lo-3)/.025,(la-33.7)/.02
 def points():
     runs=json.load(open(H+'/runs.json')); som=json.load(open(H+'/sommets.json'))

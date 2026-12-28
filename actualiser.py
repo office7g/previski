@@ -52,7 +52,7 @@ def volume():
         try: v=ecrit(t,OUT+'/volume.json')[0]; print('volume 3D recalculé, run',v['run'])
         except Exception as e: print('volume 3D en échec :',repr(e)[:200])
     if v and v['t']==t: ecrire('volume.json',v)
-def ensemble():  # part de soleil selon quatre modèles, refaite dès que l'un d'eux a tourné
+def ensemble():  # part de soleil selon cinq modèles, refaite dès que l'un d'eux a tourné
     from ensemble import derniers,ecrit
     t=json.load(open(OUT+'/data.json'))['t']; e=ancien('ensemble.json')
     try: runs=derniers()
@@ -66,7 +66,7 @@ def apprentissage():  # modèles lus aux webcams de l'apprentissage : sert seule
     T=[x for x in json.load(open(OUT+'/data.json'))['t'] if x[:10]==now.astimezone(ZoneInfo('Europe/Paris')).date().isoformat()]; e=ancien('modeles.json'); runs=derniers() if T else None
     if T and (not e or e.get('t')!=T or e['run']!=runs): e=modeles(T,runs); print('modèles de l\'apprentissage relus',runs)
     if e: ecrire('modeles.json',e)
-def meilleur():  # meilleur créneau de ski de chaque jour, d'après la moyenne des quatre modèles sur tout le domaine
+def meilleur():  # meilleur créneau de ski de chaque jour, d'après la moyenne des cinq modèles sur tout le domaine
     from apprise import creneau
     c=json.load(open(OUT+'/ciel3d.json')); e=json.load(open(OUT+'/ensemble.json')); d=json.load(open(OUT+'/data.json'))
     if e['t']!=d['t']: raise RuntimeError('ensemble et prévision décalés')

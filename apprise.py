@@ -51,7 +51,7 @@ def modeles(temps,runs):
     import fsspec; from distant import ouvre; from ensemble import ij,clair; from webcams import LIEU
     L=[v for v in LIEU.values() if v[0] in CAMS]; lo,la=np.array([v[1] for v in L]),np.array([v[2] for v in L]); fs=fsspec.filesystem('s3',anon=True)
     def un(a):
-        (m,pas),t=a; t=dt.datetime.fromisoformat(t).astimezone(dt.timezone.utc); r=dt.datetime.fromisoformat(runs[m].replace('Z','+00:00')); x,y=((lo+180)/.140625,(la+90)/.09375) if m.startswith('ukmo') else ij(m,lo,la)
+        (m,pas),t=a; t=dt.datetime.fromisoformat(t).astimezone(dt.timezone.utc); r=dt.datetime.fromisoformat(runs[m].replace('Z','+00:00')); x,y=ij(m,lo,la)
         while r>=t: r-=dt.timedelta(hours=pas)
         i0,j0=int(x.min())-1,int(y.min())-1; x,y=x-i0,y-j0; i,j=x.astype(int),y.astype(int); p,q=x-i,y-j; v={}
         try:
