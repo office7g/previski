@@ -160,12 +160,14 @@ def passe(OUT,now=None):
     EXPO=np.concatenate([np.tile([.9,.6,.4],nr),[1.5 if s[0]=='Pointe de la Masse' else 1.2 for s in som]])  # La Masse, seule crête avec un anémomètre : 1,2 manquait près d'une heure de vent fort sur deux
     # durée de vie d'une correction, réglée sur le passé (16 au 23/12/2026) : une mer de nuages sous un ciel dégagé tient des heures alors que
     # les modèles la dissipent trop tôt ; les autres nuages changent vite, et les garder plus longtemps fait plus d'erreurs
-    decroit=lambda e,tau=75: 0 if e<-35 else float(np.exp(-max(0,e-20)/tau)) if e<=(200 if tau==75 else 600) else 0
+    decroit=lambda e,tau=75: 0 if e<-35 else float(np.exp(-max(0,e-20)/tau)) if e<=(200 if tau<=75 else 600) else 0
+    # nuage au sommet vu par les webcams : 40 min au lieu de 75 depuis le 28/12/2026 (six jours nuageux rejoués : 61 erreurs sur 411 une heure
+    # avant au lieu de 75, à peine mieux à 2 et 3 h, 3 erreurs au lieu de 2 les jours clairs)
     # un voile haut passe vite : au-delà d'une heure, ce que les webcams voyaient n'aide plus (journée du 24/12/2026 rejouée)
     voile=lambda e: decroit(e,40) if e<=120 else 0
     om=Ombre(C,d,cams) if 'gh' in d else None; out['ex'],out['ey']=EX,EY; tl=max([T(c['t']) for c in om.c],default=None) if om else None
     for h,t in enumerate(d['t']):
-        k=decroit((T(t)-t0).total_seconds()/60,480 if tenace else 75) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60,180) if vent else 0
+        k=decroit((T(t)-t0).total_seconds()/60,480 if tenace else 40) if 'src' in out else 0; kv=decroit((T(t)-tv).total_seconds()/60,180) if vent else 0
         kt=decroit((T(t)-tt).total_seconds()/60) if tp else 0
         r={}; A=np.array(v['n'][h],float)/100; B=np.array(d['v'][h],float)
         em=en and not tenace and en['p'][h] or None  # vraie mer de nuages vue par les webcams : l'altitude compte plus que tout, on garde le calcul en 3D
