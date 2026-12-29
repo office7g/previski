@@ -27,7 +27,15 @@ def abri(cams):
     for c in cams:
         el,az=sun(dt.datetime.fromisoformat(c['t'])); lo,la=np.array([c['lon']]),np.array([c['lat']])
         cache=el<=0 or horizon(lo,la,np.maximum(alt(lo,la),c['alt'])+3,az)[0]>el; R.append(dict(c,abri=True,lum=c['lum'] if c.get('lum') in('franche','voilee') else None) if cache else c)
-    return R
+    return sales(R)
+def sales(cams,rayon=8.):
+    """Voile vu par une seule webcam alors que toutes ses voisines lues au même moment (3 au moins) ont un soleil franc, la moitié sous un ciel bleu :
+    c'est l'objectif qui est sale. Les Chenus, 26 et 29/12/2026 : 18 images sur 20 corrigées ; aucune des 33 du 25/12, jour de vrai voile."""
+    def sale(c):
+        if c.get('lum')!='voilee' or c['ciel'] in('couvert','nuit'): return False
+        V=[q for q in cams if q is not c and q.get('lum') and np.hypot((c['lon']-q['lon'])*KX,(c['lat']-q['lat'])*KY)<rayon and abs((dt.datetime.fromisoformat(q['t'])-dt.datetime.fromisoformat(c['t'])).total_seconds())<=2400]
+        return len(V)>=3 and all(q['lum']=='franche' for q in V) and 2*sum(q['ciel']=='bleu' for q in V)>=len(V)
+    return [dict(c,lum='franche') if sale(c) else c for c in cams]
 def garde(e):
     """Poids de la lumière vue par les webcams face aux modèles (ensemble.py), selon l'âge en minutes. Neuf jours rejoués (16 au 24/12/2026), webcam
     testée cachée, écart moyen sur la part de soleil : 0,19 à 1 h, 0,22 à 2 h, 0,23 à 3 h (avant ce jour : 0,32, 0,34 et 0,35). Essayé sans gain :
