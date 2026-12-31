@@ -54,4 +54,9 @@ jobs:
           elif [ $m -ge 150 ] && [ $m -lt 470 ]; then a=$(((470-m)*60))
           else echo "Fin de journée"; exit 0; fi
           echo "Prochain passage dans $a s"; sleep $a
-          gh workflow run actualiser.yml --repo "$GITHUB_REPOSITORY" --ref main
+          # une erreur passagère de GitHub arrêtait la chaîne (31/12/2026, 2 h 40 sans mise à jour) : on réessaie pendant une vingtaine de minutes
+          for n in $(seq 1 20); do
+            gh workflow run actualiser.yml --repo "$GITHUB_REPOSITORY" --ref main && exit 0
+            echo "Lancement refusé, essai $n sur 20"; sleep 60
+          done
+          exit 1
